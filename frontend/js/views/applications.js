@@ -1,50 +1,177 @@
-// Завідуюча: розгляд заяв на поселення (відхилення), виселення, зміна термінів (FR-07–FR-09).
+// Завідуюча: розгляд заяв на поселення (FR-07), виселення та переселення (FR-08) без введення внутрішніх id.
 import { api } from '../api.js';
-import { esc, dormitorySelect, withMessage, BTN, CARD } from '../ui.js';
+import { esc, dormitorySelect, withMessage, BTN, INPUT, CARD } from '../ui.js';
 
 export async function renderApplications(container) {
   container.innerHTML = `
-    <div data-dorm class="w-72 mb-3"></div><p data-msg class="mb-2"></p>
-    <h2 class="font-semibold mb-2">Заяви на поселення (очікують)</h2>
-    <ul id="apps" class="space-y-2 mb-6"></ul>
-    <h2 class="font-semibold mb-2">Виселення за номером договору</h2>
-    <form id="moveout" class="${CARD} flex gap-2 max-w-xl">
-      <input name="id" type="number" min="1" placeholder="ID договору" required class="border rounded px-3 py-2 text-sm flex-1">
-      <button class="${BTN}">Виселити</button>
-    </form>
-    <h2 class="font-semibold mt-6 mb-2">Переселення в межах гуртожитку</h2>
-    <form id="move" class="${CARD} flex gap-2 max-w-xl">
-      <input name="id" type="number" min="1" placeholder="ID договору" required class="border rounded px-3 py-2 text-sm flex-1">
-      <input name="bedId" type="number" min="1" placeholder="ID нового ліжка" required class="border rounded px-3 py-2 text-sm flex-1">
-      <button class="${BTN}">Переселити</button>
-    </form>`;
+    <div class="max-w-5xl mx-auto space-y-8">
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 w-80" data-dorm></div>
+      <p data-msg></p>
+
+      <section class="space-y-3">
+        <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+          <i class="fa-solid fa-file-signature text-blue-600"></i> Заяви на поселення (очікують розгляду)
+        </h3>
+        <div id="apps" class="space-y-3"></div>
+      </section>
+
+      <section class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-people-roof text-blue-600"></i> Проживаючі
+            <span id="count" class="text-xs bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full font-semibold"></span>
+          </h3>
+          <div class="relative w-full sm:w-80">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400"></i>
+            <input id="filter" placeholder="Пошук за ПІБ або номером договору" class="${INPUT} pl-10">
+          </div>
+        </div>
+
+        <div id="relocate"></div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200">
+                  <th class="p-4 font-semibold text-slate-600 text-xs uppercase">Мешканець</th>
+                  <th class="p-4 font-semibold text-slate-600 text-xs uppercase">Договір</th>
+                  <th class="p-4 font-semibold text-slate-600 text-xs uppercase">Місце</th>
+                  <th class="p-4 font-semibold text-slate-600 text-xs uppercase">Термін</th>
+                  <th class="p-4 font-semibold text-slate-600 text-xs uppercase text-right">Дії</th>
+                </tr>
+              </thead>
+              <tbody id="residents"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>`;
 
   let dormitoryId = null;
-  const list = container.querySelector('#apps');
+  let residents = [];
+  const appsBox = container.querySelector('#apps');
+  const tbody = container.querySelector('#residents');
+  const relocateBox = container.querySelector('#relocate');
+  const filter = container.querySelector('#filter');
+  const count = container.querySelector('#count');
 
-  const load = async () => {
+  // ---------- заяви ----------
+  const loadApplications = async () => {
     const apps = await withMessage(container, () => api(`/settlement-applications?dormitoryId=${dormitoryId}&status=PENDING`));
-    list.innerHTML = (apps ?? []).map((a) => `
-      <li class="${CARD} text-sm flex justify-between items-center">
-        <span>№${a.id} — ${esc(a.fullName)} <span class="text-slate-500">(${new Date(a.createdAt).toLocaleDateString('uk-UA')})</span></span>
-        <button data-reject="${a.id}" class="text-red-600 hover:underline">Відхилити</button>
-      </li>`).join('') || '<li class="text-sm text-slate-500">Заяв немає</li>';
-    list.querySelectorAll('[data-reject]').forEach((b) => b.addEventListener('click', async () => {
+    appsBox.innerHTML = (apps ?? []).map((a) => `
+      <div class="${CARD} flex flex-wrap items-center justify-between gap-3 text-sm">
+        <div>
+          <span class="font-bold text-slate-800">${esc(a.fullName)}</span>
+          <span class="text-slate-500 ml-2">заява №${a.id}, ${new Date(a.createdAt).toLocaleDateString('uk-UA')}</span>
+        </div>
+        <button data-reject="${a.id}" class="text-rose-600 hover:text-rose-800 font-medium">
+          <i class="fa-solid fa-xmark mr-1"></i> Відхилити
+        </button>
+      </div>`).join('') || '<p class="text-sm text-slate-500 bg-white p-4 rounded-xl border border-slate-200">Заяв, що очікують розгляду, немає</p>';
+
+    appsBox.querySelectorAll('[data-reject]').forEach((b) => b.addEventListener('click', async () => {
+      if (!confirm('Відхилити цю заяву?')) return;
       await withMessage(container, () => api(`/settlement-applications/${b.dataset.reject}/reject`, { method: 'PATCH' }), 'Заяву відхилено');
-      await load();
+      await loadApplications();
     }));
   };
 
-  container.querySelector('#moveout').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const id = new FormData(e.target).get('id');
-    await withMessage(container, () => api(`/settlements/${id}/move-out`, { method: 'PATCH' }), 'Мешканця виселено');
-  });
-  container.querySelector('#move').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const d = Object.fromEntries(new FormData(e.target));
-    await withMessage(container, () => api(`/settlements/${d.id}/bed`, { method: 'PATCH', body: { bedId: Number(d.bedId) } }), 'Мешканця переселено');
-  });
+  // ---------- проживаючі ----------
+  const drawResidents = () => {
+    const q = filter.value.trim().toLowerCase();
+    const rows = residents.filter((r) =>
+      !q || r.fullName.toLowerCase().includes(q) || r.contractNumber.toLowerCase().includes(q));
+    count.textContent = rows.length === residents.length ? residents.length : `${rows.length} з ${residents.length}`;
 
-  await dormitorySelect(container, async (id) => { dormitoryId = id; await load(); });
+    tbody.innerHTML = rows.map((r) => `
+      <tr class="hover:bg-slate-50 transition-colors border-b border-slate-100">
+        <td class="p-4 text-sm font-semibold text-slate-800">${esc(r.fullName)}</td>
+        <td class="p-4 text-sm text-slate-700">№ ${esc(r.contractNumber)}</td>
+        <td class="p-4 text-sm text-slate-700">Кім. ${esc(r.roomNumber)}, ліжко ${r.bedNumber}</td>
+        <td class="p-4 text-xs text-slate-500">${r.startDate} — ${r.endDate}</td>
+        <td class="p-4 text-right whitespace-nowrap">
+          <button data-move="${r.id}" class="text-sm font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors">
+            <i class="fa-solid fa-right-left mr-1"></i> Переселити
+          </button>
+          <button data-out="${r.id}" class="text-sm font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 rounded-lg transition-colors ml-1">
+            <i class="fa-solid fa-person-walking-luggage mr-1"></i> Виселити
+          </button>
+        </td>
+      </tr>`).join('') || `<tr><td colspan="5" class="p-8 text-center text-slate-500 text-sm">${
+        residents.length ? 'За вашим запитом нікого не знайдено' : 'У гуртожитку немає активних договорів'}</td></tr>`;
+
+    tbody.querySelectorAll('[data-out]').forEach((b) => b.addEventListener('click', () => evict(Number(b.dataset.out))));
+    tbody.querySelectorAll('[data-move]').forEach((b) => b.addEventListener('click', () => openRelocate(Number(b.dataset.move))));
+  };
+
+  const loadResidents = async () => {
+    const rows = await withMessage(container, () => api(`/settlements?dormitoryId=${dormitoryId}`));
+    residents = rows ?? [];
+    drawResidents();
+  };
+
+  const find = (id) => residents.find((r) => r.id === id);
+  const describe = (r) => `${r.fullName}, договір № ${r.contractNumber}, кімната ${r.roomNumber}, ліжко ${r.bedNumber}`;
+
+  // ---------- виселення ----------
+  async function evict(id) {
+    const r = find(id);
+    if (!r || !confirm(`Виселити мешканця?\n\n${describe(r)}\n\nДоговір буде закрито, ліжко звільниться.`)) return;
+    await withMessage(container, () => api(`/settlements/${id}/move-out`, { method: 'PATCH' }), `Мешканця ${r.fullName} виселено`);
+    relocateBox.innerHTML = '';
+    await loadResidents();
+  }
+
+  // ---------- переселення ----------
+  async function openRelocate(id) {
+    const r = find(id);
+    if (!r) return;
+    const free = await withMessage(container, () => api(`/dormitories/${dormitoryId}/free-beds`));
+    if (!free) return;
+
+    relocateBox.innerHTML = `
+      <form class="${CARD} border-l-4 border-l-blue-600 space-y-4 mb-4 fade-in">
+        <div class="flex justify-between items-start gap-3">
+          <div>
+            <h4 class="text-base font-bold text-slate-800">Переселення мешканця</h4>
+            <p class="text-sm text-slate-600 mt-0.5">${esc(r.fullName)} · договір № ${esc(r.contractNumber)} · зараз: кім. ${esc(r.roomNumber)}, ліжко ${r.bedNumber}</p>
+          </div>
+          <button type="button" data-close class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        ${free.length ? `
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Нове ліжко-місце</label>
+          <select name="bedId" class="${INPUT}" required>
+            ${free.map((b) => `<option value="${b.bedId}">Поверх ${b.floor} · кім. ${esc(b.roomNumber)} · ліжко ${b.bedNumber}</option>`).join('')}
+          </select>
+        </div>
+        <button class="${BTN}"><i class="fa-solid fa-right-left"></i> Переселити</button>`
+        : '<p class="text-sm text-amber-700 bg-amber-50 border border-amber-200 p-3 rounded-lg">У гуртожитку немає вільних місць для переселення.</p>'}
+      </form>`;
+
+    const form = relocateBox.querySelector('form');
+    form.querySelector('[data-close]').addEventListener('click', () => { relocateBox.innerHTML = ''; });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const bedId = Number(new FormData(form).get('bedId'));
+      const target = free.find((b) => b.bedId === bedId);
+      const ok = await withMessage(container,
+        () => api(`/settlements/${id}/bed`, { method: 'PATCH', body: { bedId } }),
+        `${r.fullName} переселено в кімнату ${target ? target.roomNumber : ''}, ліжко ${target ? target.bedNumber : ''}`);
+      if (ok) {
+        relocateBox.innerHTML = '';
+        await loadResidents();
+      }
+    });
+    relocateBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  filter.addEventListener('input', drawResidents);
+  await dormitorySelect(container, async (id) => {
+    dormitoryId = id;
+    relocateBox.innerHTML = '';
+    filter.value = '';
+    await Promise.all([loadApplications(), loadResidents()]);
+  });
 }

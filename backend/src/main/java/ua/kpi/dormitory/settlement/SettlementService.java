@@ -8,6 +8,8 @@ import ua.kpi.dormitory.inventory.*;
 import ua.kpi.dormitory.security.AccessPolicy;
 import ua.kpi.dormitory.security.AuthenticatedUser;
 
+import java.util.List;
+
 /**
  * Поселення та виселення (FR-07, FR-08). Усі зміни — в одній транзакції; порядок блокувань
  * єдиний: акаунт мешканця → заява/договір → кімната (лаб. 2, п. 6.1).
@@ -30,6 +32,13 @@ public class SettlementService {
         this.rooms = rooms;
         this.beds = beds;
         this.access = access;
+    }
+
+    /** Список проживаючих для вибору мешканця на виселення чи переселення (без введення внутрішніх id). */
+    @Transactional(readOnly = true)
+    public List<SettlementRow> activeSettlements(AuthenticatedUser manager, Long dormitoryId) {
+        access.requireManagerOf(manager, dormitoryId);
+        return settlements.findActiveRows(dormitoryId);
     }
 
     @Transactional
