@@ -1,6 +1,5 @@
-// FR-10 (особистий кабінет) і FR-06 (подання заяви на поселення).
 import { api } from '../api.js';
-import { esc, formData, withMessage, BTN, INPUT, CARD } from '../ui.js';
+import { esc, formData, withMessage, BTN, INPUT } from '../ui.js';
 
 export async function renderCabinet(container) {
   container.innerHTML = '<p data-msg></p><div id="cab" class="max-w-4xl mx-auto space-y-6"></div>';
@@ -10,6 +9,7 @@ export async function renderCabinet(container) {
 
   const p = cab.placement;
   const initial = (cab.fullName || 'С').trim().charAt(0).toUpperCase();
+  const neighboursTitle = p?.blockName ? 'Сусіди по блоку' : 'Сусіди по кімнаті';
 
   box.innerHTML = `
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
@@ -41,7 +41,7 @@ export async function renderCabinet(container) {
           </ul>
 
           <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2 pt-2">
-            <i class="fa-solid fa-user-group text-blue-500"></i> Сусіди по кімнаті
+            <i class="fa-solid fa-user-group text-blue-500"></i> ${neighboursTitle}
           </h3>
           ${cab.neighbours.length ? `
           <ul class="space-y-2">
@@ -75,6 +75,10 @@ export async function renderCabinet(container) {
             <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Оберіть гуртожиток</label>
             <select name="dormitoryId" id="applyDorm" class="${INPUT}"></select>
           </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Пільги (за наявності)</label>
+            <input name="privileges" placeholder="Наприклад: ВПО, сирота тощо" class="${INPUT}">
+          </div>
           <button class="${BTN} w-full"><i class="fa-solid fa-paper-plane"></i> Подати заяву</button>
         </form>
         <div class="bg-white p-5 rounded-xl border border-slate-200 space-y-3">
@@ -103,7 +107,10 @@ export async function renderCabinet(container) {
     box.querySelector('#apply').addEventListener('submit', async (e) => {
       e.preventDefault();
       const d = formData(e.target);
-      await withMessage(container, () => api('/settlement-applications', { method: 'POST', body: { dormitoryId: Number(d.dormitoryId) } }), 'Заяву успішно подано');
+      await withMessage(container, () => api('/settlement-applications', {
+        method: 'POST',
+        body: { dormitoryId: Number(d.dormitoryId), privileges: d.privileges?.trim() || null }
+      }), 'Заяву успішно подано');
       await refresh();
     });
     await refresh();

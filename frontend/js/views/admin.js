@@ -21,7 +21,7 @@ export async function renderAdmin(container) {
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Адреса</label>
-            <input name="address" placeholder="Вулиця, номер будинку" class="${INPUT}">
+            <input name="address" placeholder="Вулиця, номер будинку" required class="${INPUT}">
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
@@ -57,7 +57,7 @@ export async function renderAdmin(container) {
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Блоків на поверх (K)</label>
-              <input name="blocksPerFloor" type="number" min="0" value="0" placeholder="0 для коридорного" class="${INPUT}">
+              <input name="blocksPerFloor" id="blocksInput" type="number" min="0" value="0" class="${INPUT}">
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Кімнат на блок/поверх (M)</label>
@@ -106,6 +106,7 @@ export async function renderAdmin(container) {
               <input name="groupName" placeholder="Група (ІО-44)" class="${INPUT}">
             </div>
             <input name="phone" placeholder="Номер телефону" class="${INPUT}">
+            <input name="privileges" placeholder="Пільги (за наявності)" class="${INPUT}">
           </div>
           <button class="${BTN} w-full"><i class="fa-solid fa-check"></i> Створити акаунт</button>
           <p id="accResult" class="text-xs font-medium text-emerald-700 bg-emerald-50 p-2 rounded-lg hidden"></p>
@@ -132,12 +133,32 @@ export async function renderAdmin(container) {
       </div>
     </div>`;
 
-  const refreshDorms = async () => {
-    const dorms = await api('/dormitories');
-    const options = dorms.map((d) => `<option value="${d.id}">${esc(d.nameOrNumber)} (${d.layoutType === 'BLOCK' ? 'блочний' : 'коридорний'})</option>`).join('');
-    container.querySelector('#genDorm').innerHTML = options;
-    container.querySelector('#asgDorm').innerHTML = options;
+  let dormList = [];
+  const genDormSelect = container.querySelector('#genDorm');
+  const blocksInput = container.querySelector('#blocksInput');
+
+  const syncBlocksField = () => {
+    const selected = dormList.find((d) => d.id === Number(genDormSelect.value));
+    if (selected?.layoutType === 'BLOCK') {
+      blocksInput.disabled = false;
+      blocksInput.min = '1';
+      if (Number(blocksInput.value) < 1) blocksInput.value = '2';
+    } else {
+      blocksInput.value = '0';
+      blocksInput.min = '0';
+      blocksInput.disabled = true;
+    }
   };
+
+  const refreshDorms = async () => {
+    dormList = await api('/dormitories');
+    const options = dormList.map((d) => `<option value="${d.id}">${esc(d.nameOrNumber)} (${d.layoutType === 'BLOCK' ? 'блочний' : 'коридорний'})</option>`).join('');
+    genDormSelect.innerHTML = options;
+    container.querySelector('#asgDorm').innerHTML = options;
+    syncBlocksField();
+  };
+
+  genDormSelect.addEventListener('change', syncBlocksField);
   await refreshDorms();
 
   const num = (v) => (v === '' || v == null ? null : Number(v));
@@ -154,7 +175,8 @@ export async function renderAdmin(container) {
     e.preventDefault();
     const d = formData(e.target);
     const id = d.dormitoryId;
-    const body = { floors: +d.floors, blocksPerFloor: +d.blocksPerFloor, roomsPerUnit: +d.roomsPerUnit, capacity: +d.capacity };
+    const blocks = blocksInput.disabled ? 0 : Number(blocksInput.value);
+    const body = { floors: +d.floors, blocksPerFloor: blocks, roomsPerUnit: +d.roomsPerUnit, capacity: +d.capacity };
     const r = await withMessage(container, () => api(`/dormitories/${id}/rooms/generate`, { method: 'POST', body }));
     if (r) {
       const msg = container.querySelector('[data-msg]');
@@ -171,6 +193,7 @@ export async function renderAdmin(container) {
     e.preventDefault();
     const d = formData(e.target);
     d.course = num(d.course);
+    d.privileges = d.privileges?.trim() || null;
     const r = await withMessage(container, () => api('/accounts', { method: 'POST', body: d }), 'Обліковий запис створено');
     if (r) {
       const resBox = container.querySelector('#accResult');

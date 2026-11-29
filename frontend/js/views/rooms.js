@@ -1,5 +1,3 @@
-// FR-04/FR-05: навігація по поверхах і сітка кімнат із колірною індикацією; колір дублюється текстом (NFR-05).
-// Для завідуючої: вибір кімнати → вибір вільного місця → поселення за схваленою заявкою (FR-07).
 import { api } from '../api.js';
 import { getRole } from '../auth.js';
 import { esc, dormitorySelect, withMessage, BTN, INPUT, CARD } from '../ui.js';
@@ -13,8 +11,17 @@ const STATUS = {
 
 export async function renderRooms(container) {
   const isManager = getRole() === 'ROLE_MANAGER';
+  const preselectedAppId = sessionStorage.getItem('dms.settleAppId');
+  const preselectedDormId = sessionStorage.getItem('dms.settleDormId');
+
   container.innerHTML = `
     <div id="stats" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6"></div>
+
+    ${preselectedAppId ? `
+    <div class="bg-blue-50 border border-blue-200 text-blue-800 px-4 py-3 rounded-xl mb-4 flex justify-between items-center text-sm">
+      <span><i class="fa-solid fa-circle-info mr-2"></i>Оберіть вільну або частково зайняту кімнату нижче для поселення за <b>заявою №${esc(preselectedAppId)}</b>.</span>
+      <button id="cancelPreselect" class="text-xs font-semibold underline hover:text-blue-950">Скасувати вибір</button>
+    </div>` : ''}
 
     <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-wrap gap-4 mb-6 items-end">
       <div data-dorm class="w-72"></div>
@@ -28,6 +35,12 @@ export async function renderRooms(container) {
     <h3 class="text-lg font-bold text-slate-800 border-b border-slate-200 pb-2 mb-4">План кімнат</h3>
     <div id="grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4"></div>
     <div id="panel" class="mt-6"></div>`;
+
+  container.querySelector('#cancelPreselect')?.addEventListener('click', () => {
+    sessionStorage.removeItem('dms.settleAppId');
+    sessionStorage.removeItem('dms.settleDormId');
+    renderRooms(container);
+  });
 
   let dormitoryId = null;
   let rooms = [];
@@ -82,6 +95,8 @@ export async function renderRooms(container) {
       api(`/dormitories/${dormitoryId}/rooms/${roomId}/beds`),
       api(`/settlement-applications?dormitoryId=${dormitoryId}&status=PENDING`),
     ]);
+    const currentAppId = sessionStorage.getItem('dms.settleAppId');
+
     panel.innerHTML = `
       <form id="settle" class="${CARD} border-l-4 border-l-blue-600 space-y-4 max-w-xl fade-in">
         <div class="flex justify-between items-center">
@@ -98,7 +113,7 @@ export async function renderRooms(container) {
           <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Заява студента</label>
           <select name="applicationId" class="${INPUT}" required>
             <option value="">Оберіть заяву мешканця</option>
-            ${apps.map((a) => `<option value="${a.id}">${esc(a.fullName)} (заява №${a.id})</option>`).join('')}
+            ${apps.map((a) => `<option value="${a.id}" ${String(a.id) === currentAppId ? 'selected' : ''}>${esc(a.fullName)} (заява №${a.id})</option>`).join('')}
           </select>
         </div>
         <div>
@@ -108,27 +123,48 @@ export async function renderRooms(container) {
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Початок проживання</label>
-            <input name="startDate" type="date" required class="${INPUT}">
+            <input name="startDate" type="date" min="2020-01-01" max="2099-12-31" required class="${INPUT}">
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Кінець проживання</label>
-            <input name="endDate" type="date" required class="${INPUT}">
+            <input name="endDate" type="date" min="2020-01-01" max="2099-12-31" required class="${INPUT}">
           </div>
         </div>
         <button class="${BTN}"><i class="fa-solid fa-user-check"></i> Поселити мешканця</button>
       </form>`;
+
+    panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
     panel.querySelector('#settle').addEventListener('submit', async (e) => {
       e.preventDefault();
       const d = Object.fromEntries(new FormData(e.target));
       d.applicationId = Number(d.applicationId);
       d.bedId = Number(d.bedId);
       const r = await withMessage(container, () => api('/settlements', { method: 'POST', body: d }), 'Мешканця успішно поселено');
-      if (r) { panel.innerHTML = ''; await load(); }
+      if (r) {
+        sessionStorage.removeItem('dms.settleAppId');
+        sessionStorage.removeItem('dms.settleDormId');
+        panel.innerHTML = '';
+        await load();
+      }
     });
   }
 
   floorSelect.addEventListener('change', draw);
-  await dormitorySelect(container, async (id) => { dormitoryId = id; container.querySelector('#panel').innerHTML = ''; await load(); });
+  await dormitorySelect(container, async (id) => {
+    dormitoryId = id;
+    container.querySelector('#panel').innerHTML = '';
+    await load();
+  });
+
+  if (preselectedDormId) {
+    const dormSelect = container.querySelector('[data-dorm] select');
+    if (dormSelect && dormSelect.value !== preselectedDormId) {
+      dormSelect.value = preselectedDormId;
+      dormitoryId = Number(preselectedDormId);
+      await load();
+    }
+  }
 }
 
 function card(room) {

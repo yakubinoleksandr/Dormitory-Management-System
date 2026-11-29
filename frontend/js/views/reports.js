@@ -11,7 +11,7 @@ export async function renderReports(container) {
       <div class="space-y-4">
         ${[
           ['residents', 'Список проживаючих мешканців', 'Повний перелік студентів із зазначенням кімнат, ліжко-місць та номерів договорів', 'fa-users'],
-          ['free-beds', 'Звіт по вільних ліжко-місцях', 'Статистика завантаженості поверхів та перелік доступних місць для поселення', 'fa-bed'],
+          ['free-beds', 'Звіт по вільних ліжко-місцях', 'Повний перелік вільних кімнат та доступних ліжко-місць у вибраному гуртожитку', 'fa-bed'],
         ].map(([type, title, desc, icon]) => `
           <div class="${CARD} flex flex-wrap items-center justify-between gap-4 hover:shadow-md transition-shadow">
             <div class="flex items-start gap-4">
@@ -44,6 +44,6 @@ export async function renderReports(container) {
   container.querySelectorAll('[data-type]').forEach((b) => b.addEventListener('click', () =>
     withMessage(container, () => download(
       `/reports/${b.dataset.type}/export?dormitoryId=${dormitoryId}&format=${b.dataset.format}`,
-      `${b.dataset.type}.${b.dataset.format}`))));
+      `${b.dataset.type}-dorm-${dormitoryId}.${b.dataset.format}`))));
   await dormitorySelect(container, (id) => { dormitoryId = id; });
 }
