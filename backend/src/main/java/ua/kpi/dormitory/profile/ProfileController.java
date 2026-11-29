@@ -18,6 +18,12 @@ public class ProfileController {
         return service.get(CurrentUser.get().id());
     }
 
+    @GetMapping("/residents/{accountId}/profile")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ROLE_MANAGER')")
+    public ProfileDtos.ProfileResponse read(@PathVariable Long accountId) {
+        return service.getForStaff(CurrentUser.get(), accountId);
+    }
+
     @PutMapping("/residents/{accountId}/profile")
     @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ROLE_MANAGER')")
     public ProfileDtos.ProfileResponse update(@PathVariable Long accountId,
