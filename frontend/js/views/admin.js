@@ -211,4 +211,4 @@ export async function renderAdmin(container) {
       () => api(`/dormitories/${d.dormitoryId}/managers`, { method: 'POST', body: { managerAccountId: Number(d.managerAccountId) } }),
       'Завідуючу успішно призначено');
   });
-}
+} 
