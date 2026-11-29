@@ -72,4 +72,16 @@ public interface SettlementRepository extends JpaRepository<Settlement, Long> {
               and b.room.id = :roomId and s.residentAccount.id <> :selfId
             order by p.fullName""")
     List<String> neighbourNamesInRoom(@Param("roomId") Long roomId, @Param("selfId") Long selfId);
+
+    /** Активні договори гуртожитку з ПІБ і місцем проживання (для виселення та переселення). */
+    @Query("""
+            select new ua.kpi.dormitory.settlement.SettlementRow(s.id, s.contractNumber, s.residentAccount.id,
+                   p.fullName, r.roomNumber, b.bedNumber, s.startDate, s.endDate)
+            from Settlement s
+              join s.bed b join b.room r
+              join ua.kpi.dormitory.profile.ResidentProfile p on p.account = s.residentAccount
+            where r.dormitory.id = :dormitoryId
+              and s.status = ua.kpi.dormitory.settlement.SettlementStatus.ACTIVE
+            order by p.fullName""")
+    List<SettlementRow> findActiveRows(@Param("dormitoryId") Long dormitoryId);
 }

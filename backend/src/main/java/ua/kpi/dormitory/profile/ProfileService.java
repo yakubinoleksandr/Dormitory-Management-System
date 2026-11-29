@@ -25,30 +25,45 @@ public class ProfileService {
         return toResponse(find(accountId));
     }
 
+    /** Читання профілю мешканця для форми редагування: адміністратор або завідуюча його корпусу. */
+    @Transactional(readOnly = true)
+    public ProfileDtos.ProfileResponse getForStaff(AuthenticatedUser actor, Long accountId) {
+        requireAccess(actor, accountId);
+        return toResponse(find(accountId));
+    }
+
     @Transactional
     public ProfileDtos.ProfileResponse update(AuthenticatedUser actor, Long accountId, ProfileDtos.UpdateProfileRequest req) {
-        if (actor.isManager()) {
-            // завідуюча змінює лише мешканців, які мають договір у її гуртожитку
-            boolean allowed = settlements.findDormitoryIdsByResident(accountId).stream()
-                    .anyMatch(id -> {
-                        try {
-                            access.requireManagerOf(actor, id);
-                            return true;
-                        } catch (ApiException e) {
-                            return false;
-                        }
-                    });
-            if (!allowed) {
-                throw ApiException.forbidden("Мешканець не належить до ваших гуртожитків");
-            }
-        }
+        requireAccess(actor, accountId);
         ResidentProfile p = find(accountId);
         p.setFullName(req.fullName());
         p.setCourse(req.course());
         p.setGroupName(req.groupName());
         p.setPhone(req.phone());
-        p.setBenefitsInfo(req.benefitsInfo());
+        // якщо клієнт не передав поле, наявне значення не затираємо
+        if (req.benefitsInfo() != null) {
+            p.setBenefitsInfo(req.benefitsInfo());
+        }
         return toResponse(p);
+    }
+
+    /** Завідуюча працює лише з мешканцями, які мають договір у її гуртожитку; адміністратор без обмежень. */
+    private void requireAccess(AuthenticatedUser actor, Long accountId) {
+        if (!actor.isManager()) {
+            return;
+        }
+        boolean allowed = settlements.findDormitoryIdsByResident(accountId).stream()
+                .anyMatch(id -> {
+                    try {
+                        access.requireManagerOf(actor, id);
+                        return true;
+                    } catch (ApiException e) {
+                        return false;
+                    }
+                });
+        if (!allowed) {
+            throw ApiException.forbidden("Мешканець не належить до ваших гуртожитків");
+        }
     }
 
     private ResidentProfile find(Long accountId) {

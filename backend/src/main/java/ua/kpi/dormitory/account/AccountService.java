@@ -8,6 +8,7 @@ import ua.kpi.dormitory.profile.ResidentProfile;
 import ua.kpi.dormitory.profile.ResidentProfileRepository;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /** FR-20: адміністратор створює облікові записи; для мешканця одразу створюється профіль (зв'язок 1:1). */
 @Service
@@ -56,5 +57,16 @@ public class AccountService {
             profiles.save(profile);
         }
         return new AccountDtos.AccountResponse(account.getId(), account.getUsername(), account.getEmail(), role.getName());
+    }
+
+    /** Список акаунтів певної ролі (для вибору завідуючої зі списку замість введення id). */
+    @Transactional(readOnly = true)
+    public List<AccountDtos.AccountResponse> listByRole(String role) {
+        if (!Role.MANAGER.equals(role) && !Role.RESIDENT.equals(role)) {
+            throw ApiException.badRequest("Підтримувані ролі: " + Role.MANAGER + ", " + Role.RESIDENT);
+        }
+        return accounts.findByRoleNameOrderByUsername(role).stream()
+                .map(a -> new AccountDtos.AccountResponse(a.getId(), a.getUsername(), a.getEmail(), role))
+                .toList();
     }
 }

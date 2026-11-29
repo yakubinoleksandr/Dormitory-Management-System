@@ -18,4 +18,10 @@ public class AccountController {
     public AccountDtos.AccountResponse create(@Valid @RequestBody AccountDtos.CreateAccountRequest request) {
         return service.createAccount(request);
     }
+
+    @GetMapping
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    public java.util.List<AccountDtos.AccountResponse> list(@RequestParam String role) {
+        return service.listByRole(role);
+    }
 }

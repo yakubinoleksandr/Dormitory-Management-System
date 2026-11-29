@@ -124,8 +124,8 @@ export async function renderAdmin(container) {
             <select name="dormitoryId" id="asgDorm" class="${INPUT}"></select>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">ID акаунта завідуючої</label>
-            <input name="managerAccountId" type="number" min="1" placeholder="Введіть числовий ID" required class="${INPUT}">
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Завідуюча</label>
+            <select name="managerAccountId" id="asgManager" required class="${INPUT}"></select>
           </div>
           <button class="${BTN} w-full"><i class="fa-solid fa-link"></i> Закріпити за гуртожитком</button>
         </form>
@@ -161,6 +161,15 @@ export async function renderAdmin(container) {
   genDormSelect.addEventListener('change', syncBlocksField);
   await refreshDorms();
 
+  // список завідуючих для призначення: обираємо людину, а не вводимо числовий id
+  const refreshManagers = async () => {
+    const managers = await api('/accounts?role=ROLE_MANAGER');
+    container.querySelector('#asgManager').innerHTML = managers.length
+        ? managers.map((m) => `<option value="${m.id}">${esc(m.username)} (${esc(m.email)})</option>`).join('')
+        : '<option value="" disabled selected>Спочатку створіть акаунт завідуючої</option>';
+  };
+  await refreshManagers();
+
   const num = (v) => (v === '' || v == null ? null : Number(v));
 
   container.querySelector('#dorm').addEventListener('submit', async (e) => {
@@ -187,7 +196,7 @@ export async function renderAdmin(container) {
 
   const role = container.querySelector('#accRole');
   role.addEventListener('change', () =>
-    container.querySelector('#resFields').classList.toggle('hidden', role.value !== 'ROLE_RESIDENT'));
+      container.querySelector('#resFields').classList.toggle('hidden', role.value !== 'ROLE_RESIDENT'));
 
   container.querySelector('#acc').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -201,14 +210,16 @@ export async function renderAdmin(container) {
       resBox.classList.remove('hidden');
       e.target.reset();
       container.querySelector('#resFields').classList.add('hidden');
+      await refreshManagers();
     }
   });
 
   container.querySelector('#assign').addEventListener('submit', async (e) => {
     e.preventDefault();
     const d = formData(e.target);
+    if (!d.managerAccountId) return;
     await withMessage(container,
-      () => api(`/dormitories/${d.dormitoryId}/managers`, { method: 'POST', body: { managerAccountId: Number(d.managerAccountId) } }),
-      'Завідуючу успішно призначено');
+        () => api(`/dormitories/${d.dormitoryId}/managers`, { method: 'POST', body: { managerAccountId: Number(d.managerAccountId) } }),
+        'Завідуючу успішно призначено');
   });
 } 
