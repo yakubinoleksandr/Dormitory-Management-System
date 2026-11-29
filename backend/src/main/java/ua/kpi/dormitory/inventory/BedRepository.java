@@ -15,4 +15,13 @@ public interface BedRepository extends JpaRepository<Bed, Long> {
     /** Скалярний запит: id кімнати без завантаження сутності Bed (щоб читати стан місця вже після блокування кімнати). */
     @Query("select b.room.id from Bed b where b.id = :bedId")
     Optional<Long> findRoomIdByBedId(@Param("bedId") Long bedId);
+
+    /** Вільні місця гуртожитку, крім кімнат на ремонті. */
+    @Query("""
+            select new ua.kpi.dormitory.inventory.FreeBedRow(b.id, r.id, r.floor, r.roomNumber, b.bedNumber)
+            from Bed b join b.room r
+            where r.dormitory.id = :dormitoryId and b.occupied = false
+              and r.status <> ua.kpi.dormitory.inventory.RoomStatus.REPAIR
+            order by r.floor, r.roomNumber, b.bedNumber""")
+    List<FreeBedRow> findFreeBeds(@Param("dormitoryId") Long dormitoryId);
 }

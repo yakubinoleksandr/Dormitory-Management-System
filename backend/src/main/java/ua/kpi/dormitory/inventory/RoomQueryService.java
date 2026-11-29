@@ -33,4 +33,9 @@ public class RoomQueryService {
                 .filter(b -> b.getRoom().getDormitory().getId().equals(dormitoryId))
                 .map(b -> new InventoryDtos.BedResponse(b.getId(), b.getBedNumber(), b.isOccupied())).toList();
     }
+
+    @Transactional(readOnly = true)
+    public List<FreeBedRow> freeBeds(Long dormitoryId) {
+        return beds.findFreeBeds(dormitoryId);
+    }
 }

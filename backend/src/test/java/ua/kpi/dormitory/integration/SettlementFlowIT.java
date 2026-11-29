@@ -171,6 +171,8 @@ class SettlementFlowIT {
         call(get("/api/settlement-applications?dormitoryId=" + dormId), res1, null, 403);
         call(post("/api/dormitories"), manager, java.util.Map.of("nameOrNumber", "X", "totalFloors", 1, "layoutType", "CORRIDOR"), 403);
         call(get("/api/search?q=Іван"), res1, null, 403);
+        call(get("/api/settlements?dormitoryId=" + dormId), res1, null, 403);
+        call(get("/api/dormitories/" + dormId + "/free-beds"), res1, null, 403);
         // вихід деактивує сесію
         String temp = login("res1", "Resident-pass-1");
         call(post("/api/auth/logout"), temp, null, 204);
@@ -179,10 +181,26 @@ class SettlementFlowIT {
 
     @Test @Order(6)
     void searchAndReports() throws Exception {
-        JsonNode found = call(get("/api/search?q=петренко"), manager, null, 200);
-        assertEquals(1, found.get("residents").size());
+        JsonNode found_res = call(get("/api/search?q=петренко"), manager, null, 200);
+        assertEquals(1, found_res.get("residents").size());
         assertEquals(1, call(get("/api/search?q=К-001"), manager, null, 200).get("residents").size());
         assertEquals(2, call(get("/api/reports/residents?dormitoryId=" + dormId), manager, null, 200).size());
+
+        // список проживаючих для виселення/переселення: ПІБ і договір замість внутрішніх id
+        JsonNode rows = call(get("/api/settlements?dormitoryId=" + dormId), manager, null, 200);
+        assertEquals(2, rows.size());
+        boolean found = false;
+        for (JsonNode row : rows) {
+            if ("К-001".equals(row.get("contractNumber").asText())) {
+                assertEquals("Іваненко Іван", row.get("fullName").asText());
+                found = true;
+            }
+        }
+        assertTrue(found, "у списку проживаючих є договір К-001");
+
+        // вільні місця для переселення: 4 кімнати × 2 місця − 2 зайняті
+        JsonNode free = call(get("/api/dormitories/" + dormId + "/free-beds"), manager, null, 200);
+        assertEquals(6, free.size());
 
         byte[] xlsx = mvc.perform(get("/api/reports/residents/export?dormitoryId=" + dormId + "&format=xlsx")
                 .header("Authorization", "Bearer " + manager)).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
@@ -216,7 +234,7 @@ class SettlementFlowIT {
     void paymentReceiptVerification() throws Exception {
         MockMultipartFile receipt = new MockMultipartFile("receipt", "r.pdf", "application/pdf", "%PDF-1.4 test".getBytes());
         MvcResult created = mvc.perform(multipart("/api/settlements/" + settlement2 + "/payments").file(receipt)
-                        .param("amount", "1500.00").param("method", "card").header("Authorization", "Bearer " + res2))
+                .param("amount", "1500.00").param("method", "card").header("Authorization", "Bearer " + res2))
                 .andExpect(status().isCreated()).andReturn();
         long paymentId = json.readTree(created.getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8)).get("id").asLong();
 

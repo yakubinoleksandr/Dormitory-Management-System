@@ -35,6 +35,12 @@ public class SettlementController {
         return applicationService.mine(CurrentUser.get());
     }
 
+    @GetMapping("/settlements")
+    @PreAuthorize("hasAuthority('ROLE_MANAGER')")
+    public List<SettlementRow> activeSettlements(@RequestParam Long dormitoryId) {
+        return settlementService.activeSettlements(CurrentUser.get(), dormitoryId);
+    }
+
     @PostMapping("/settlements")
     @PreAuthorize("hasAuthority('ROLE_MANAGER')")
     @ResponseStatus(HttpStatus.CREATED)

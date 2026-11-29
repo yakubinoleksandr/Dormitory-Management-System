@@ -58,4 +58,11 @@ public class InventoryController {
         access.requireManagerOf(CurrentUser.get(), id);
         return queryService.beds(id, roomId);
     }
+
+    @GetMapping("/{id}/free-beds")
+    @PreAuthorize("hasAuthority('ROLE_MANAGER')")
+    public List<FreeBedRow> freeBeds(@PathVariable Long id) {
+        access.requireManagerOf(CurrentUser.get(), id);
+        return queryService.freeBeds(id);
+    }
 }

@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface AccountRepository extends JpaRepository<Account, Long> {
@@ -13,6 +14,8 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
     boolean existsByUsername(String username);
     boolean existsByEmail(String email);
     boolean existsByRoleName(String roleName);
+
+    List<Account> findByRoleNameOrderByUsername(String roleName);
 
     /** SELECT ... FOR UPDATE: перше блокування в порядку «акаунт → заява/договір → кімнати» (лаб. 2, п. 6.1). */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
