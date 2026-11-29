@@ -8,7 +8,7 @@ export async function renderSearch(container) {
       <form id="q" class="${CARD} flex flex-col sm:flex-row gap-3">
         <div class="relative flex-1">
           <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400"></i>
-          <input name="q" minlength="2" placeholder="Введіть ПІБ мешканця, номер кімнати, договору або назву гуртожитку..." required class="${INPUT} pl-10">
+          <input id="searchInput" name="q" minlength="2" placeholder="Почніть вводити ПІБ мешканця, номер кімнати, договору або гуртожитку..." required class="${INPUT} pl-10">
         </div>
         <button class="${BTN} px-6"><i class="fa-solid fa-search"></i> Знайти</button>
       </form>
@@ -18,11 +18,18 @@ export async function renderSearch(container) {
     </div>`;
 
   const out = container.querySelector('#out');
+  const searchInput = container.querySelector('#searchInput');
+  let lastQuery = '';
+  let debounceTimer = null;
 
-  container.querySelector('#q').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const q = new FormData(e.target).get('q');
-    const r = await withMessage(container, () => api(`/search?q=${encodeURIComponent(q)}`));
+  const runSearch = async (q) => {
+    const trimmed = q.trim();
+    if (trimmed.length < 2) {
+      out.innerHTML = '';
+      return;
+    }
+    lastQuery = trimmed;
+    const r = await withMessage(container, () => api(`/search?q=${encodeURIComponent(trimmed)}`));
     if (!r) return;
 
     out.innerHTML = `
@@ -71,14 +78,23 @@ export async function renderSearch(container) {
       </div>`;
 
     out.querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => edit(Number(b.dataset.edit))));
+  };
+
+  searchInput.addEventListener('input', (e) => {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => runSearch(e.target.value), 300);
   });
 
-  // значення в атрибут value: додатково екрануємо лапки
+  container.querySelector('#q').addEventListener('submit', (e) => {
+    e.preventDefault();
+    clearTimeout(debounceTimer);
+    runSearch(searchInput.value);
+  });
+
   const attr = (v) => esc(v == null ? '' : String(v)).replace(/"/g, '&quot;');
 
   async function edit(accountId) {
     const editor = out.querySelector('#editor');
-    // поточні дані мешканця, щоб форма не відкривалась порожньою
     const p = await withMessage(container, () => api(`/residents/${accountId}/profile`));
     if (!p) return;
     editor.innerHTML = `
@@ -111,6 +127,7 @@ export async function renderSearch(container) {
         </div>
         <button class="${BTN}"><i class="fa-solid fa-floppy-disk"></i> Зберегти зміни</button>
       </form>`;
+
     editor.querySelector('form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const d = Object.fromEntries(new FormData(e.target));
@@ -121,7 +138,10 @@ export async function renderSearch(container) {
         phone: d.phone || null,
         benefitsInfo: d.benefitsInfo || null,
       };
-      await withMessage(container, () => api(`/residents/${accountId}/profile`, { method: 'PUT', body }), 'Профіль мешканця збережено');
+      const saved = await withMessage(container, () => api(`/residents/${accountId}/profile`, { method: 'PUT', body }), 'Профіль мешканця збережено');
+      if (saved !== null) {
+        await runSearch(lastQuery);
+      }
     });
   }
 }
