@@ -73,8 +73,14 @@ export async function renderSearch(container) {
     out.querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => edit(Number(b.dataset.edit))));
   });
 
-  function edit(accountId) {
+  // значення в атрибут value: додатково екрануємо лапки
+  const attr = (v) => esc(v == null ? '' : String(v)).replace(/"/g, '&quot;');
+
+  async function edit(accountId) {
     const editor = out.querySelector('#editor');
+    // поточні дані мешканця, щоб форма не відкривалась порожньою
+    const p = await withMessage(container, () => api(`/residents/${accountId}/profile`));
+    if (!p) return;
     editor.innerHTML = `
       <form class="${CARD} border-l-4 border-l-blue-600 space-y-4 fade-in">
         <div class="flex justify-between items-center">
@@ -84,19 +90,23 @@ export async function renderSearch(container) {
         <div class="grid sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">ПІБ мешканця</label>
-            <input name="fullName" placeholder="Прізвище Ім'я По батькові" required class="${INPUT}">
+            <input name="fullName" value="${attr(p.fullName)}" placeholder="Прізвище Ім'я По батькові" required class="${INPUT}">
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Телефон</label>
-            <input name="phone" placeholder="+380..." class="${INPUT}">
+            <input name="phone" value="${attr(p.phone)}" placeholder="+380..." class="${INPUT}">
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Курс</label>
-            <input name="course" type="number" min="1" max="6" placeholder="1-6" class="${INPUT}">
+            <input name="course" type="number" min="1" max="6" value="${attr(p.course)}" placeholder="1-6" class="${INPUT}">
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Навчальна група</label>
-            <input name="groupName" placeholder="ІО-44" class="${INPUT}">
+            <input name="groupName" value="${attr(p.groupName)}" placeholder="ІО-44" class="${INPUT}">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Інформація про пільги</label>
+            <textarea name="benefitsInfo" placeholder="Необов'язково" class="${INPUT} h-20 resize-none">${esc(p.benefitsInfo ?? '')}</textarea>
           </div>
         </div>
         <button class="${BTN}"><i class="fa-solid fa-floppy-disk"></i> Зберегти зміни</button>
@@ -104,8 +114,14 @@ export async function renderSearch(container) {
     editor.querySelector('form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const d = Object.fromEntries(new FormData(e.target));
-      d.course = d.course ? Number(d.course) : null;
-      await withMessage(container, () => api(`/residents/${accountId}/profile`, { method: 'PUT', body: d }), 'Профіль мешканця збережено');
+      const body = {
+        fullName: d.fullName,
+        course: d.course ? Number(d.course) : null,
+        groupName: d.groupName || null,
+        phone: d.phone || null,
+        benefitsInfo: d.benefitsInfo || null,
+      };
+      await withMessage(container, () => api(`/residents/${accountId}/profile`, { method: 'PUT', body }), 'Профіль мешканця збережено');
     });
   }
 }
