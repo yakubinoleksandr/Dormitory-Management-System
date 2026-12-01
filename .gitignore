@@ -16,3 +16,8 @@ uploads/
 backups/
 # Node (optional frontend tooling)
 node_modules/
+
+# звіти тестів ЛР6
+tests/postman/report.html
+tests/ui/.pytest_cache/
+__pycache__/

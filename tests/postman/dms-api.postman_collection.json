@@ -1,0 +1,4271 @@
+{
+  "info": {
+    "_postman_id": "53806d16-275e-5386-976f-af897a06f159",
+    "name": "Dormitory Management System — API (ЛР6)",
+    "description": "Компонентні тести REST API. Запуск: newman run tests/postman/dms-api.postman_collection.json -e tests/postman/local.postman_environment.json --working-dir . (з кореня репозиторію). Колекція створює власні тестові дані з унікальним суфіксом.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "00 Підготовка та автентифікація (FR-19)",
+      "description": "",
+      "item": [
+        {
+          "name": "API-001 Вхід адміністратора",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"sfx\", String(Date.now()).slice(-6));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const b = pm.response.json();",
+                  "pm.test(\"Є токен і роль ROLE_ADMIN\", () => {",
+                  "  pm.expect(b.token).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(b.role).to.eql(\"ROLE_ADMIN\");",
+                  "  pm.expect(b.expiresInMinutes).to.be.above(0);",
+                  "});",
+                  "pm.collectionVariables.set(\"adminToken\", b.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{adminUsername}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "API-002 Вхід з неправильним паролем → 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{adminUsername}}\",\n  \"password\": \"wrong-password\"\n}"
+            }
+          }
+        },
+        {
+          "name": "API-003 Запит без токена → 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "",
+                  "pm.test(\"Час відповіді < 300 мс (NFR-02)\", () => pm.expect(pm.response.responseTime).to.be.below(300));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dormitories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dormitories"
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-004 Запит з підробленим токеном → 401",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.headers.upsert({key: \"Authorization\", value: \"Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.forged\"});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "",
+                  "pm.test(\"Час відповіді < 300 мс (NFR-02)\", () => pm.expect(pm.response.responseTime).to.be.below(300));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dormitories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dormitories"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "01 Конфігурація адміністратором (FR-01, FR-02, FR-03, FR-20)",
+      "description": "",
+      "item": [
+        {
+          "name": "API-005 Створити блочний гуртожиток",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "",
+                  "const d = pm.response.json();",
+                  "pm.test(\"Поля збережено\", () => { pm.expect(d.layoutType).to.eql(\"BLOCK\"); pm.expect(d.address).to.eql(\"вул. Тестова, 1\"); });",
+                  "pm.collectionVariables.set(\"dormId\", d.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dormitories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dormitories"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nameOrNumber\": \"Newman-{{sfx}}\",\n  \"address\": \"вул. Тестова, 1\",\n  \"totalFloors\": 5,\n  \"layoutType\": \"BLOCK\"\n}"
+            }
+          }
+        },
+        {
+          "name": "API-006 Гуртожиток без адреси → 400 (D-08)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});",
+                  "pm.test(\"Повідомлення про адресу\", () => pm.expect(pm.response.json().message).to.include(\"адрес\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dormitories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dormitories"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nameOrNumber\": \"NoAddr-{{sfx}}\",\n  \"totalFloors\": 1,\n  \"layoutType\": \"CORRIDOR\"\n}"
+            }
+          }
+        },
+        {
+          "name": "API-007 Генерація 2×2×2, по 2 місця",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Створено 8 кімнат\", () => pm.expect(pm.response.json().roomsCreated).to.eql(8));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dormitories/{{dormId}}/rooms/generate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dormitories",
+                "{{dormId}}",
+                "rooms",
+                "generate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"floors\": 2,\n  \"blocksPerFloor\": 2,\n  \"roomsPerUnit\": 2,\n  \"capacity\": 2\n}"
+            }
+          }
+        },
+        {
+          "name": "API-008 Повторна генерація → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dormitories/{{dormId}}/rooms/generate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dormitories",
+                "{{dormId}}",
+                "rooms",
+                "generate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"floors\": 2,\n  \"blocksPerFloor\": 2,\n  \"roomsPerUnit\": 2,\n  \"capacity\": 2\n}"
+            }
+          }
+        },
+        {
+          "name": "API-009 Другий блочний гуртожиток",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"dorm2Id\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dormitories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dormitories"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nameOrNumber\": \"Newman-B-{{sfx}}\",\n  \"address\": \"вул. Тестова, 2\",\n  \"totalFloors\": 2,\n  \"layoutType\": \"BLOCK\"\n}"
+            }
+          }
+        },
+        {
+          "name": "API-010 Блоків на поверх = 0 → 400 з людським текстом (D-15)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});",
+                  "pm.test(\"Без назви поля з коду\", () => pm.expect(pm.response.json().message).to.not.include(\"blocksPerFloor\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dormitories/{{dorm2Id}}/rooms/generate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dormitories",
+                "{{dorm2Id}}",
+                "rooms",
+                "generate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"floors\": 1,\n  \"blocksPerFloor\": 0,\n  \"roomsPerUnit\": 2,\n  \"capacity\": 2\n}"
+            }
+          }
+        },
+        {
+          "name": "API-011 Ліжок у кімнаті = 5 → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dormitories/{{dorm2Id}}/rooms/generate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dormitories",
+                "{{dorm2Id}}",
+                "rooms",
+                "generate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"floors\": 1,\n  \"blocksPerFloor\": 1,\n  \"roomsPerUnit\": 2,\n  \"capacity\": 5\n}"
+            }
+          }
+        },
+        {
+          "name": "API-012 Акаунт завідуючої",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"managerId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/accounts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"mgr{{sfx}}\",\n  \"email\": \"mgr{{sfx}}@test.ua\",\n  \"password\": \"Manager-pass-1\",\n  \"role\": \"ROLE_MANAGER\"\n}"
+            }
+          }
+        },
+        {
+          "name": "API-013 Дублікат логіна → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/accounts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"mgr{{sfx}}\",\n  \"email\": \"other{{sfx}}@test.ua\",\n  \"password\": \"Manager-pass-1\",\n  \"role\": \"ROLE_MANAGER\"\n}"
+            }
+          }
+        },
+        {
+          "name": "API-014 Пароль коротший за 8 символів → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/accounts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"short{{sfx}}\",\n  \"email\": \"short{{sfx}}@test.ua\",\n  \"password\": \"123\",\n  \"role\": \"ROLE_MANAGER\"\n}"
+            }
+          }
+        },
+        {
+          "name": "API-015 Мешканець 1 з пільгами (D-06)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"res1Id\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/accounts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"res1{{sfx}}\",\n  \"email\": \"res1{{sfx}}@test.ua\",\n  \"password\": \"Resident-pass-1\",\n  \"role\": \"ROLE_RESIDENT\",\n  \"fullName\": \"Тестенко Перший {{sfx}}\",\n  \"course\": 2,\n  \"groupName\": \"ІО-44\",\n  \"phone\": \"+380500000001\",\n  \"benefitsInfo\": \"ВПО\"\n}"
+            }
+          }
+        },
+        {
+          "name": "API-016 Мешканець 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"res2Id\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/accounts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"res2{{sfx}}\",\n  \"email\": \"res2{{sfx}}@test.ua\",\n  \"password\": \"Resident-pass-2\",\n  \"role\": \"ROLE_RESIDENT\",\n  \"fullName\": \"Тестенко Другий {{sfx}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "API-017 Мешканець без ПІБ → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/accounts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"nofio{{sfx}}\",\n  \"email\": \"nofio{{sfx}}@test.ua\",\n  \"password\": \"Resident-pass-3\",\n  \"role\": \"ROLE_RESIDENT\"\n}"
+            }
+          }
+        },
+        {
+          "name": "API-018 Список завідуючих містить нову (D-07)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Є mgr{{sfx}}\", () => pm.expect(pm.response.json().map(a => a.username)).to.include(\"mgr\" + pm.collectionVariables.get(\"sfx\")));",
+                  "pm.test(\"Час відповіді < 300 мс (NFR-02)\", () => pm.expect(pm.response.responseTime).to.be.below(300));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/accounts?role=ROLE_MANAGER",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts"
+              ],
+              "query": [
+                {
+                  "key": "role",
+                  "value": "ROLE_MANAGER"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-019 Призначити завідуючу",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dormitories/{{dormId}}/managers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dormitories",
+                "{{dormId}}",
+                "managers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"managerAccountId\": {{managerId}}}"
+            }
+          }
+        },
+        {
+          "name": "API-020 Вхід mgr{{sfx}}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"managerToken\", pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"mgr{{sfx}}\",\n  \"password\": \"Manager-pass-1\"\n}"
+            }
+          }
+        },
+        {
+          "name": "API-021 Вхід res1{{sfx}}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"res1Token\", pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"res1{{sfx}}\",\n  \"password\": \"Resident-pass-1\"\n}"
+            }
+          }
+        },
+        {
+          "name": "API-022 Вхід res2{{sfx}}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"res2Token\", pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"res2{{sfx}}\",\n  \"password\": \"Resident-pass-2\"\n}"
+            }
+          }
+        },
+        {
+          "name": "API-023 Завідуюча не може створити гуртожиток → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dormitories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dormitories"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nameOrNumber\": \"X\",\n  \"address\": \"Y\",\n  \"totalFloors\": 1,\n  \"layoutType\": \"CORRIDOR\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Заяви на поселення (FR-06)",
+      "description": "",
+      "item": [
+        {
+          "name": "API-024 Мешканець 1 подає заяву з курсом і пільгами",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "",
+                  "pm.test(\"Статус PENDING\", () => pm.expect(pm.response.json().status).to.eql(\"PENDING\"));",
+                  "pm.collectionVariables.set(\"app1Id\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{res1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/settlement-applications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "settlement-applications"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"dormitoryId\": {{dormId}}, \"course\": 3, \"groupName\": \"ІО-44\", \"benefitsInfo\": \"ВПО\"}"
+            }
+          }
+        },
+        {
+          "name": "API-025 Повторна заява до того самого гуртожитку → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{res1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/settlement-applications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "settlement-applications"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"dormitoryId\": {{dormId}}}"
+            }
+          }
+        },
+        {
+          "name": "API-026 Мешканець 2 подає заяву",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"app2Id\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{res2Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/settlement-applications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "settlement-applications"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"dormitoryId\": {{dormId}}}"
+            }
+          }
+        },
+        {
+          "name": "API-027 Курс 9 → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{res2Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/settlement-applications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "settlement-applications"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"dormitoryId\": {{dorm2Id}}, \"course\": 9}"
+            }
+          }
+        },
+        {
+          "name": "API-028 Завідуюча бачить заяви з пільгами (D-06)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const a = pm.response.json().find(x => x.id === Number(pm.collectionVariables.get(\"app1Id\")));",
+                  "pm.test(\"Заява 1 є, курс 3, пільги ВПО\", () => { pm.expect(a).to.exist; pm.expect(a.course).to.eql(3); pm.expect(a.benefitsInfo).to.eql(\"ВПО\"); });",
+                  "pm.test(\"Час відповіді < 300 мс (NFR-02)\", () => pm.expect(pm.response.responseTime).to.be.below(300));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/settlement-applications?dormitoryId={{dormId}}&status=PENDING",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "settlement-applications"
+              ],
+              "query": [
+                {
+                  "key": "dormitoryId",
+                  "value": "{{dormId}}"
+                },
+                {
+                  "key": "status",
+                  "value": "PENDING"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-029 Мешканець не бачить заяв корпусу → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});",
+                  "",
+                  "pm.test(\"Час відповіді < 300 мс (NFR-02)\", () => pm.expect(pm.response.responseTime).to.be.below(300));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{res1Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/settlement-applications?dormitoryId={{dormId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "settlement-applications"
+              ],
+              "query": [
+                {
+                  "key": "dormitoryId",
+                  "value": "{{dormId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-030 Невідомий статус у параметрі → 400 (D-19)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});",
+                  "",
+                  "pm.test(\"Час відповіді < 300 мс (NFR-02)\", () => pm.expect(pm.response.responseTime).to.be.below(300));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/settlement-applications?dormitoryId={{dormId}}&status=FOO",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "settlement-applications"
+              ],
+              "query": [
+                {
+                  "key": "dormitoryId",
+                  "value": "{{dormId}}"
+                },
+                {
+                  "key": "status",
+                  "value": "FOO"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-031 Пошук знаходить заявника без договору (D-10)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Знайдено 1, без договору\", () => { const r = pm.response.json().residents; pm.expect(r.length).to.eql(1); pm.expect(r[0].contractNumber).to.eql(null); });",
+                  "pm.test(\"Час відповіді < 300 мс (NFR-02)\", () => pm.expect(pm.response.responseTime).to.be.below(300));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/search?q=Тестенко Перший {{sfx}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "Тестенко Перший {{sfx}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Номерний фонд (FR-04, FR-05)",
+      "description": "",
+      "item": [
+        {
+          "name": "API-032 Карта: 8 вільних кімнат",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const rooms = pm.response.json();",
+                  "pm.test(\"8 кімнат FREE з блоками\", () => {",
+                  "  pm.expect(rooms.length).to.eql(8);",
+                  "  rooms.forEach(r => { pm.expect(r.status).to.eql(\"FREE\"); pm.expect(r.blockName).to.be.a(\"string\"); pm.expect(r.freeBeds).to.eql(2); });",
+                  "});",
+                  "pm.collectionVariables.set(\"room1Id\", rooms[0].id);",
+                  "pm.collectionVariables.set(\"room2Id\", rooms[1].id);",
+                  "pm.test(\"Час відповіді < 300 мс (NFR-02)\", () => pm.expect(pm.response.responseTime).to.be.below(300));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dormitories/{{dormId}}/rooms",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dormitories",
+                "{{dormId}}",
+                "rooms"
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-033 Фільтр за поверхом",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"4 кімнати 2-го поверху\", () => { const r = pm.response.json(); pm.expect(r.length).to.eql(4); r.forEach(x => pm.expect(x.floor).to.eql(2)); });",
+                  "pm.test(\"Час відповіді < 300 мс (NFR-02)\", () => pm.expect(pm.response.responseTime).to.be.below(300));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dormitories/{{dormId}}/rooms?floor=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dormitories",
+                "{{dormId}}",
+                "rooms"
+              ],
+              "query": [
+                {
+                  "key": "floor",
+                  "value": "2"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-034 Ліжка кімнати 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const b = pm.response.json();",
+                  "pm.test(\"2 вільні ліжка\", () => { pm.expect(b.length).to.eql(2); b.forEach(x => pm.expect(x.occupied).to.be.false); });",
+                  "pm.collectionVariables.set(\"bed1Id\", b[0].id); pm.collectionVariables.set(\"bed2Id\", b[1].id);",
+                  "pm.test(\"Час відповіді < 300 мс (NFR-02)\", () => pm.expect(pm.response.responseTime).to.be.below(300));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dormitories/{{dormId}}/rooms/{{room1Id}}/beds",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dormitories",
+                "{{dormId}}",
+                "rooms",
+                "{{room1Id}}",
+                "beds"
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-035 Ліжка кімнати 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"bed3Id\", pm.response.json()[0].id);",
+                  "pm.test(\"Час відповіді < 300 мс (NFR-02)\", () => pm.expect(pm.response.responseTime).to.be.below(300));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dormitories/{{dormId}}/rooms/{{room2Id}}/beds",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dormitories",
+                "{{dormId}}",
+                "rooms",
+                "{{room2Id}}",
+                "beds"
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-036 Мешканець без договору не бачить карту → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});",
+                  "",
+                  "pm.test(\"Час відповіді < 300 мс (NFR-02)\", () => pm.expect(pm.response.responseTime).to.be.below(300));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{res1Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dormitories/{{dormId}}/rooms",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dormitories",
+                "{{dormId}}",
+                "rooms"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Поселення (FR-07)",
+      "description": "",
+      "item": [
+        {
+          "name": "API-037 Дата з 6-значним роком → 400, а не 500 (D-19)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});",
+                  "pm.test(\"Про дату\", () => pm.expect(pm.response.json().message).to.include(\"дата\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/settlements",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "settlements"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"applicationId\": {{app1Id}}, \"bedId\": {{bed1Id}}, \"contractNumber\": \"N-{{sfx}}-1\", \"startDate\": \"111111-12-01\", \"endDate\": \"275760-02-01\"}"
+            }
+          }
+        },
+        {
+          "name": "API-038 Кінець раніше початку → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/settlements",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "settlements"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"applicationId\": {{app1Id}}, \"bedId\": {{bed1Id}}, \"contractNumber\": \"N-{{sfx}}-1\", \"startDate\": \"2027-06-30\", \"endDate\": \"2026-09-01\"}"
+            }
+          }
+        },
+        {
+          "name": "API-039 Поселити мешканця 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "",
+                  "const s = pm.response.json();",
+                  "pm.test(\"Договір ACTIVE\", () => pm.expect(s.status).to.eql(\"ACTIVE\"));",
+                  "pm.collectionVariables.set(\"settlement1Id\", s.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/settlements",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "settlements"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"applicationId\": {{app1Id}}, \"bedId\": {{bed1Id}}, \"contractNumber\": \"N-{{sfx}}-1\", \"startDate\": \"2026-09-01\", \"endDate\": \"2027-06-30\"}"
+            }
+          }
+        },
+        {
+          "name": "API-040 Те саме ліжко для заяви 2 → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/settlements",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "settlements"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"applicationId\": {{app2Id}}, \"bedId\": {{bed1Id}}, \"contractNumber\": \"N-{{sfx}}-2\", \"startDate\": \"2026-09-01\", \"endDate\": \"2027-06-30\"}"
+            }
+          }
+        },
+        {
+          "name": "API-041 Повторне використання заяви 1 → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/settlements",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "settlements"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"applicationId\": {{app1Id}}, \"bedId\": {{bed2Id}}, \"contractNumber\": \"N-{{sfx}}-9\", \"startDate\": \"2026-09-01\", \"endDate\": \"2027-06-30\"}"
+            }
+          }
+        },
+        {
+          "name": "API-042 Поселити мешканця 2 у ту саму кімнату",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"settlement2Id\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/settlements",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "settlements"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"applicationId\": {{app2Id}}, \"bedId\": {{bed2Id}}, \"contractNumber\": \"N-{{sfx}}-2\", \"startDate\": \"2026-09-01\", \"endDate\": \"2027-06-30\"}"
+            }
+          }
+        },
+        {
+          "name": "API-043 Кімната 1 стала FULL (FR-05)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const r = pm.response.json().find(x => x.id === Number(pm.collectionVariables.get(\"room1Id\")));",
+                  "pm.test(\"FULL, вільних 0\", () => { pm.expect(r.status).to.eql(\"FULL\"); pm.expect(r.freeBeds).to.eql(0); });",
+                  "pm.test(\"Час відповіді < 300 мс (NFR-02)\", () => pm.expect(pm.response.responseTime).to.be.below(300));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dormitories/{{dormId}}/rooms",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dormitories",
+                "{{dormId}}",
+                "rooms"
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-044 Мешканець з договором бачить карту свого корпусу (D-05)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Без персональних даних\", () => pm.expect(JSON.stringify(pm.response.json())).to.not.include(\"Тестенко\"));",
+                  "pm.test(\"Час відповіді < 300 мс (NFR-02)\", () => pm.expect(pm.response.responseTime).to.be.below(300));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{res1Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dormitories/{{dormId}}/rooms",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dormitories",
+                "{{dormId}}",
+                "rooms"
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-045 Мешканець не бачить чужий корпус → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});",
+                  "",
+                  "pm.test(\"Час відповіді < 300 мс (NFR-02)\", () => pm.expect(pm.response.responseTime).to.be.below(300));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{res1Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dormitories/{{dorm2Id}}/rooms",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dormitories",
+                "{{dorm2Id}}",
+                "rooms"
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-046 Кабінет мешканця 1 (FR-10)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const c = pm.response.json();",
+                  "pm.test(\"Договір, кімната, сусід лише як ПІБ\", () => {",
+                  "  pm.expect(c.placement.contractNumber).to.eql(\"N-\" + pm.collectionVariables.get(\"sfx\") + \"-1\");",
+                  "  pm.expect(c.neighbours).to.have.lengthOf(1);",
+                  "  pm.expect(c.neighbours[0]).to.be.a(\"string\");",
+                  "});",
+                  "pm.test(\"Час відповіді < 300 мс (NFR-02)\", () => pm.expect(pm.response.responseTime).to.be.below(300));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{res1Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/me/cabinet",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "cabinet"
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-047 Заява за наявності активного договору → 409 (D-12)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{res1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/settlement-applications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "settlement-applications"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"dormitoryId\": {{dorm2Id}}}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Ремонтні заявки (FR-13 – FR-15)",
+      "description": "",
+      "item": [
+        {
+          "name": "API-048 Заявка на власну кімнату",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "",
+                  "const r = pm.response.json();",
+                  "pm.test(\"NEW, номер кімнати й ПІБ (D-17)\", () => { pm.expect(r.status).to.eql(\"NEW\"); pm.expect(r.roomNumber).to.be.a(\"string\"); pm.expect(r.residentFullName).to.include(\"Тестенко\"); });",
+                  "pm.collectionVariables.set(\"repairId\", r.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{res1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/repair-requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "repair-requests"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"roomId\": {{room1Id}}, \"category\": \"PLUMBING\", \"description\": \"Тече кран\"}"
+            }
+          }
+        },
+        {
+          "name": "API-049 Заявка на чужу кімнату → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{res1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/repair-requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "repair-requests"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"roomId\": {{room2Id}}, \"category\": \"PLUMBING\", \"description\": \"Не моя кімната\"}"
+            }
+          }
+        },
+        {
+          "name": "API-050 Невідома категорія → 400 (D-19)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{res1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/repair-requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "repair-requests"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"roomId\": {{room1Id}}, \"category\": \"GAS\", \"description\": \"x\"}"
+            }
+          }
+        },
+        {
+          "name": "API-051 NEW → COMPLETED заборонено → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/repair-requests/{{repairId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "repair-requests",
+                "{{repairId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"COMPLETED\"\n}"
+            }
+          }
+        },
+        {
+          "name": "API-052 Відхилення без коментаря → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/repair-requests/{{repairId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "repair-requests",
+                "{{repairId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"REJECTED\"\n}"
+            }
+          }
+        },
+        {
+          "name": "API-053 NEW → IN_PROGRESS",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/repair-requests/{{repairId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "repair-requests",
+                "{{repairId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"IN_PROGRESS\",\n  \"managerComment\": \"Майстер: Петренко\"\n}"
+            }
+          }
+        },
+        {
+          "name": "API-054 IN_PROGRESS → COMPLETED",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/repair-requests/{{repairId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "repair-requests",
+                "{{repairId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"COMPLETED\"\n}"
+            }
+          }
+        },
+        {
+          "name": "API-055 COMPLETED → NEW заборонено → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/repair-requests/{{repairId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "repair-requests",
+                "{{repairId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"NEW\"\n}"
+            }
+          }
+        },
+        {
+          "name": "API-056 Мешканець бачить статус і коментар (FR-15)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"COMPLETED з коментарем\", () => { const r = pm.response.json()[0]; pm.expect(r.status).to.eql(\"COMPLETED\"); pm.expect(r.managerComment).to.include(\"Петренко\"); });",
+                  "pm.test(\"Час відповіді < 300 мс (NFR-02)\", () => pm.expect(pm.response.responseTime).to.be.below(300));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{res1Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/repair-requests/mine",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "repair-requests",
+                "mine"
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-057 Список заявок гуртожитку з номером кімнати (D-17)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"roomNumber і ПІБ\", () => { const r = pm.response.json()[0]; pm.expect(r.roomNumber).to.be.a(\"string\"); pm.expect(r.residentFullName).to.be.a(\"string\"); });",
+                  "pm.test(\"Час відповіді < 300 мс (NFR-02)\", () => pm.expect(pm.response.responseTime).to.be.below(300));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/repair-requests?dormitoryId={{dormId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "repair-requests"
+              ],
+              "query": [
+                {
+                  "key": "dormitoryId",
+                  "value": "{{dormId}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Квитанції (FR-16)",
+      "description": "",
+      "item": [
+        {
+          "name": "API-058 Квитанція PDF",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "",
+                  "pm.test(\"PENDING\", () => pm.expect(pm.response.json().status).to.eql(\"PENDING\"));",
+                  "pm.collectionVariables.set(\"paymentId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{res2Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/settlements/{{settlement2Id}}/payments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "settlements",
+                "{{settlement2Id}}",
+                "payments"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "amount",
+                  "value": "1522.00",
+                  "type": "text"
+                },
+                {
+                  "key": "method",
+                  "value": "card",
+                  "type": "text"
+                },
+                {
+                  "key": "receipt",
+                  "type": "file",
+                  "src": "tests/postman/fixtures/receipt.pdf",
+                  "contentType": "application/pdf"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-059 HTML під виглядом PDF → 400 (NFR-04)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{res2Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/settlements/{{settlement2Id}}/payments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "settlements",
+                "{{settlement2Id}}",
+                "payments"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "amount",
+                  "value": "10",
+                  "type": "text"
+                },
+                {
+                  "key": "receipt",
+                  "type": "file",
+                  "src": "tests/postman/fixtures/fake.pdf",
+                  "contentType": "application/pdf"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-060 Квитанція за чужим договором → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{res1Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/settlements/{{settlement2Id}}/payments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "settlements",
+                "{{settlement2Id}}",
+                "payments"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "amount",
+                  "value": "10",
+                  "type": "text"
+                },
+                {
+                  "key": "receipt",
+                  "type": "file",
+                  "src": "tests/postman/fixtures/receipt.pdf",
+                  "contentType": "application/pdf"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-061 Від'ємна сума → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{res2Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/settlements/{{settlement2Id}}/payments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "settlements",
+                "{{settlement2Id}}",
+                "payments"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "amount",
+                  "value": "-5",
+                  "type": "text"
+                },
+                {
+                  "key": "receipt",
+                  "type": "file",
+                  "src": "tests/postman/fixtures/receipt.pdf",
+                  "contentType": "application/pdf"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-062 Мешканець 1 не бачить квитанцію мешканця 2 → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{res1Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/payments/{{paymentId}}/receipt",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "{{paymentId}}",
+                "receipt"
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-063 Завідуюча завантажує квитанцію",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"PDF\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"pdf\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/payments/{{paymentId}}/receipt",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "{{paymentId}}",
+                "receipt"
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-064 Підтвердити оплату",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/payments/{{paymentId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "{{paymentId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"VERIFIED\"\n}"
+            }
+          }
+        },
+        {
+          "name": "API-065 Повторна перевірка → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/payments/{{paymentId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "{{paymentId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"REJECTED\"\n}"
+            }
+          }
+        },
+        {
+          "name": "API-066 Сума підтверджених оплат у кабінеті",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"1522\", () => pm.expect(Number(pm.response.json().verifiedPaymentsTotal)).to.eql(1522));",
+                  "pm.test(\"Час відповіді < 300 мс (NFR-02)\", () => pm.expect(pm.response.responseTime).to.be.below(300));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{res2Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/me/cabinet",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "cabinet"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Пошук і профіль (FR-09, FR-17)",
+      "description": "",
+      "item": [
+        {
+          "name": "API-067 Пошук за номером договору",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"1 мешканець, є settlementId\", () => { const r = pm.response.json().residents; pm.expect(r.length).to.eql(1); pm.expect(r[0].settlementId).to.be.a(\"number\"); });",
+                  "pm.test(\"Час відповіді < 300 мс (NFR-02)\", () => pm.expect(pm.response.responseTime).to.be.below(300));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/search?q=N-{{sfx}}-1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "N-{{sfx}}-1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-068 Запит з 1 символу → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});",
+                  "",
+                  "pm.test(\"Час відповіді < 300 мс (NFR-02)\", () => pm.expect(pm.response.responseTime).to.be.below(300));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/search?q=a",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "a"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-069 Мешканцю пошук недоступний → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});",
+                  "",
+                  "pm.test(\"Час відповіді < 300 мс (NFR-02)\", () => pm.expect(pm.response.responseTime).to.be.below(300));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{res1Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/search?q=Тестенко",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "Тестенко"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-070 Профіль для редагування",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Пільги збережено (D-06)\", () => pm.expect(pm.response.json().benefitsInfo).to.eql(\"ВПО\"));",
+                  "pm.test(\"Час відповіді < 300 мс (NFR-02)\", () => pm.expect(pm.response.responseTime).to.be.below(300));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/residents/{{res1Id}}/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "residents",
+                "{{res1Id}}",
+                "profile"
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-071 Змінити ПІБ, решта полів зберігається (D-02)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Пільги не затерто\", () => pm.expect(pm.response.json().benefitsInfo).to.eql(\"ВПО\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/residents/{{res1Id}}/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "residents",
+                "{{res1Id}}",
+                "profile"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"fullName\": \"Тестенко Перший Змінений {{sfx}}\", \"course\": 3, \"groupName\": \"ІО-44\", \"phone\": \"+380500000001\"}"
+            }
+          }
+        },
+        {
+          "name": "API-072 Очистити пільги порожнім рядком (D-02)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"benefitsInfo = null\", () => pm.expect(pm.response.json().benefitsInfo).to.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/residents/{{res1Id}}/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "residents",
+                "{{res1Id}}",
+                "profile"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"fullName\": \"Тестенко Перший Змінений {{sfx}}\", \"course\": 3, \"groupName\": \"ІО-44\", \"benefitsInfo\": \"\"}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Переселення, терміни, виселення (FR-08, FR-09)",
+      "description": "",
+      "item": [
+        {
+          "name": "API-073 Переселити мешканця 2 у кімнату 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/settlements/{{settlement2Id}}/bed",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "settlements",
+                "{{settlement2Id}}",
+                "bed"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"bedId\": {{bed3Id}}}"
+            }
+          }
+        },
+        {
+          "name": "API-074 Переселення на зайняте ліжко → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/settlements/{{settlement2Id}}/bed",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "settlements",
+                "{{settlement2Id}}",
+                "bed"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"bedId\": {{bed1Id}}}"
+            }
+          }
+        },
+        {
+          "name": "API-075 Адміністратор змінює терміни (D-09)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"endDate оновлено\", () => pm.expect(pm.response.json().endDate).to.eql(\"2027-08-31\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/settlements/{{settlement2Id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "settlements",
+                "{{settlement2Id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"startDate\": \"2026-09-01\",\n  \"endDate\": \"2027-08-31\"\n}"
+            }
+          }
+        },
+        {
+          "name": "API-076 Виселити мешканця 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"MOVED_OUT\", () => pm.expect(pm.response.json().status).to.eql(\"MOVED_OUT\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/settlements/{{settlement1Id}}/move-out",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "settlements",
+                "{{settlement1Id}}",
+                "move-out"
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-077 Повторне виселення → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/settlements/{{settlement1Id}}/move-out",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "settlements",
+                "{{settlement1Id}}",
+                "move-out"
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-078 Терміни закритого договору → 409 (D-09)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/settlements/{{settlement1Id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "settlements",
+                "{{settlement1Id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"startDate\": \"2026-09-01\",\n  \"endDate\": \"2027-08-31\"\n}"
+            }
+          }
+        },
+        {
+          "name": "API-079 Квитанція за закритим договором → 409 (D-12)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{res1Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/settlements/{{settlement1Id}}/payments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "settlements",
+                "{{settlement1Id}}",
+                "payments"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "amount",
+                  "value": "100",
+                  "type": "text"
+                },
+                {
+                  "key": "receipt",
+                  "type": "file",
+                  "src": "tests/postman/fixtures/receipt.pdf",
+                  "contentType": "application/pdf"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-080 Кімната 1 стала FREE",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const r = pm.response.json().find(x => x.id === Number(pm.collectionVariables.get(\"room1Id\")));",
+                  "pm.test(\"FREE\", () => pm.expect(r.status).to.eql(\"FREE\"));",
+                  "pm.test(\"Час відповіді < 300 мс (NFR-02)\", () => pm.expect(pm.response.responseTime).to.be.below(300));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dormitories/{{dormId}}/rooms",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dormitories",
+                "{{dormId}}",
+                "rooms"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Ремонт кімнати (FR-05, D-03)",
+      "description": "",
+      "item": [
+        {
+          "name": "API-081 Порожня кімната → на ремонт",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"REPAIR\", () => pm.expect(pm.response.json().status).to.eql(\"REPAIR\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dormitories/{{dormId}}/rooms/{{room1Id}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dormitories",
+                "{{dormId}}",
+                "rooms",
+                "{{room1Id}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"repair\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "API-082 Кімната на ремонті не у вільних місцях",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Немає ліжок кімнати 1\", () => pm.response.json().forEach(b => pm.expect(b.roomId).to.not.eql(Number(pm.collectionVariables.get(\"room1Id\")))));",
+                  "pm.test(\"Час відповіді < 300 мс (NFR-02)\", () => pm.expect(pm.response.responseTime).to.be.below(300));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dormitories/{{dormId}}/free-beds",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dormitories",
+                "{{dormId}}",
+                "free-beds"
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-083 Зайнята кімната на ремонт → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dormitories/{{dormId}}/rooms/{{room2Id}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dormitories",
+                "{{dormId}}",
+                "rooms",
+                "{{room2Id}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"repair\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "API-084 Повернути з ремонту",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"FREE\", () => pm.expect(pm.response.json().status).to.eql(\"FREE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dormitories/{{dormId}}/rooms/{{room1Id}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dormitories",
+                "{{dormId}}",
+                "rooms",
+                "{{room1Id}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"repair\": false\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 Звіти (FR-18)",
+      "description": "",
+      "item": [
+        {
+          "name": "API-085 Список проживаючих (JSON)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"1 проживає\", () => pm.expect(pm.response.json().length).to.eql(1));",
+                  "pm.test(\"Час відповіді < 300 мс (NFR-02)\", () => pm.expect(pm.response.responseTime).to.be.below(300));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reports/residents?dormitoryId={{dormId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reports",
+                "residents"
+              ],
+              "query": [
+                {
+                  "key": "dormitoryId",
+                  "value": "{{dormId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-086 Експорт XLSX",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"Тип і ім'я файлу\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"spreadsheetml\");",
+                  "  pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(\"residents-dorm-\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reports/residents/export?dormitoryId={{dormId}}&format=xlsx",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reports",
+                "residents",
+                "export"
+              ],
+              "query": [
+                {
+                  "key": "dormitoryId",
+                  "value": "{{dormId}}"
+                },
+                {
+                  "key": "format",
+                  "value": "xlsx"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-087 Експорт PDF вільних місць (D-16)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"PDF\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"pdf\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reports/free-beds/export?dormitoryId={{dormId}}&format=pdf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reports",
+                "free-beds",
+                "export"
+              ],
+              "query": [
+                {
+                  "key": "dormitoryId",
+                  "value": "{{dormId}}"
+                },
+                {
+                  "key": "format",
+                  "value": "pdf"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-088 Невідомий тип звіту → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reports/debtors/export?dormitoryId={{dormId}}&format=pdf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reports",
+                "debtors",
+                "export"
+              ],
+              "query": [
+                {
+                  "key": "dormitoryId",
+                  "value": "{{dormId}}"
+                },
+                {
+                  "key": "format",
+                  "value": "pdf"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-089 Мешканцю звіти недоступні → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});",
+                  "",
+                  "pm.test(\"Час відповіді < 300 мс (NFR-02)\", () => pm.expect(pm.response.responseTime).to.be.below(300));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{res2Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reports/residents?dormitoryId={{dormId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reports",
+                "residents"
+              ],
+              "query": [
+                {
+                  "key": "dormitoryId",
+                  "value": "{{dormId}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 Оголошення (FR-11, FR-12)",
+      "description": "",
+      "item": [
+        {
+          "name": "API-090 Завідуюча публікує оголошення",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/announcements",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "announcements"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"dormitoryId\": {{dormId}}, \"title\": \"Відключення води {{sfx}}\", \"content\": \"У п'ятницю з 10:00 до 14:00\"}"
+            }
+          }
+        },
+        {
+          "name": "API-091 Мешканець бачить оголошення",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Є нове\", () => pm.expect(pm.response.json().map(a => a.title)).to.include(\"Відключення води \" + pm.collectionVariables.get(\"sfx\")));",
+                  "pm.test(\"Час відповіді < 300 мс (NFR-02)\", () => pm.expect(pm.response.responseTime).to.be.below(300));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{res2Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/announcements?dormitoryId={{dormId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "announcements"
+              ],
+              "query": [
+                {
+                  "key": "dormitoryId",
+                  "value": "{{dormId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-092 Мешканець не публікує → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{res2Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/announcements",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "announcements"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"dormitoryId\": {{dormId}}, \"title\": \"x\", \"content\": \"y\"}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 Вихід (FR-19)",
+      "description": "",
+      "item": [
+        {
+          "name": "API-093 Вихід мешканця 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{res2Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-094 Старий токен після виходу → 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "",
+                  "pm.test(\"Час відповіді < 300 мс (NFR-02)\", () => pm.expect(pm.response.responseTime).to.be.below(300));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{res2Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/me/cabinet",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "cabinet"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "sfx",
+      "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "managerToken",
+      "value": ""
+    },
+    {
+      "key": "res1Token",
+      "value": ""
+    },
+    {
+      "key": "res2Token",
+      "value": ""
+    },
+    {
+      "key": "dormId",
+      "value": ""
+    },
+    {
+      "key": "dorm2Id",
+      "value": ""
+    },
+    {
+      "key": "managerId",
+      "value": ""
+    },
+    {
+      "key": "res1Id",
+      "value": ""
+    },
+    {
+      "key": "res2Id",
+      "value": ""
+    },
+    {
+      "key": "app1Id",
+      "value": ""
+    },
+    {
+      "key": "app2Id",
+      "value": ""
+    },
+    {
+      "key": "room1Id",
+      "value": ""
+    },
+    {
+      "key": "room2Id",
+      "value": ""
+    },
+    {
+      "key": "bed1Id",
+      "value": ""
+    },
+    {
+      "key": "bed2Id",
+      "value": ""
+    },
+    {
+      "key": "bed3Id",
+      "value": ""
+    },
+    {
+      "key": "settlement1Id",
+      "value": ""
+    },
+    {
+      "key": "settlement2Id",
+      "value": ""
+    },
+    {
+      "key": "repairId",
+      "value": ""
+    },
+    {
+      "key": "paymentId",
+      "value": ""
+    }
+  ]
+}
