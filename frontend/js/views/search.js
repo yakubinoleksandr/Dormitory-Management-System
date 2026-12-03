@@ -136,7 +136,8 @@ export async function renderSearch(container) {
         course: d.course ? Number(d.course) : null,
         groupName: d.groupName || null,
         phone: d.phone || null,
-        benefitsInfo: d.benefitsInfo || null,
+        // порожній рядок (а не null) — щоб сервер очистив пільги, якщо їх стерли у формі
+        benefitsInfo: (d.benefitsInfo ?? '').trim(),
       };
       const saved = await withMessage(container, () => api(`/residents/${accountId}/profile`, { method: 'PUT', body }), 'Профіль мешканця збережено');
       if (saved !== null) {

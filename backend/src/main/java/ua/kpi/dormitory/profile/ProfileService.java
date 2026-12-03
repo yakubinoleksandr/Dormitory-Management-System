@@ -40,9 +40,10 @@ public class ProfileService {
         p.setCourse(req.course());
         p.setGroupName(req.groupName());
         p.setPhone(req.phone());
-        // якщо клієнт не передав поле, наявне значення не затираємо
+        // null — клієнт не передав поле (старий клієнт/API): наявне значення не затираємо;
+        // порожній рядок — користувач свідомо очистив пільги у формі
         if (req.benefitsInfo() != null) {
-            p.setBenefitsInfo(req.benefitsInfo());
+            p.setBenefitsInfo(req.benefitsInfo().isBlank() ? null : req.benefitsInfo().trim());
         }
         return toResponse(p);
     }
