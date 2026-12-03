@@ -64,6 +64,10 @@ export async function renderApplications(container) {
         <div>
           <span class="font-bold text-slate-800">${esc(a.fullName)}</span>
           <span class="text-slate-500 ml-2">заява №${a.id}, ${new Date(a.createdAt).toLocaleDateString('uk-UA')}</span>
+          <div class="text-xs text-slate-500 mt-1">
+            Курс: <b>${a.course ?? '—'}</b> · група: <b>${esc(a.groupName ?? '—')}</b>
+            ${a.benefitsInfo ? ` · <span class="text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">пільги: ${esc(a.benefitsInfo)}</span>` : ''}
+          </div>
         </div>
         <button data-reject="${a.id}" class="text-rose-600 hover:text-rose-800 font-medium">
           <i class="fa-solid fa-xmark mr-1"></i> Відхилити

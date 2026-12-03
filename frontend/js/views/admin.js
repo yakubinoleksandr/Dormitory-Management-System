@@ -106,7 +106,7 @@ export async function renderAdmin(container) {
               <input name="groupName" placeholder="Група (ІО-44)" class="${INPUT}">
             </div>
             <input name="phone" placeholder="Номер телефону" class="${INPUT}">
-            <input name="privileges" placeholder="Пільги (за наявності)" class="${INPUT}">
+            <textarea name="benefitsInfo" maxlength="1000" placeholder="Пільги (за наявності): ВПО, сирота, інвалідність тощо" class="${INPUT} h-16 resize-none"></textarea>
           </div>
           <button class="${BTN} w-full"><i class="fa-solid fa-check"></i> Створити акаунт</button>
           <p id="accResult" class="text-xs font-medium text-emerald-700 bg-emerald-50 p-2 rounded-lg hidden"></p>
@@ -202,7 +202,8 @@ export async function renderAdmin(container) {
     e.preventDefault();
     const d = formData(e.target);
     d.course = num(d.course);
-    d.privileges = d.privileges?.trim() || null;
+    // назва поля має збігатися з CreateAccountRequest.benefitsInfo, інакше сервер мовчки ігнорує пільги
+    d.benefitsInfo = d.benefitsInfo?.trim() || null;
     const r = await withMessage(container, () => api('/accounts', { method: 'POST', body: d }), 'Обліковий запис створено');
     if (r) {
       const resBox = container.querySelector('#accResult');
