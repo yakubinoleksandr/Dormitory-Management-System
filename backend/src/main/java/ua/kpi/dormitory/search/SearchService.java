@@ -8,7 +8,10 @@ import ua.kpi.dormitory.inventory.DormitoryRepository;
 import ua.kpi.dormitory.profile.DormitoryManagerRepository;
 import ua.kpi.dormitory.security.AuthenticatedUser;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.Locale;
 
 /** FR-17: пошук за ПІБ, номером кімнати, договором або назвою гуртожитку в межах дозволених корпусів. */
@@ -37,7 +40,32 @@ public class SearchService {
             return new SearchDtos.SearchResponse(List.of(), List.of(), List.of());
         }
         String like = "%" + q + "%";
-        return new SearchDtos.SearchResponse(repository.residents(like, ids), repository.rooms(like, ids),
+        return new SearchDtos.SearchResponse(residents(user, like, ids), repository.rooms(like, ids),
                 repository.dormitories(like, ids));
+    }
+
+    /**
+     * Спершу мешканці з договором, далі ті, хто лише подав заяву, а для адміністратора — і решта профілів.
+     * Кожен акаунт без договору показується один раз (D-10).
+     */
+    private List<ResidentHit> residents(AuthenticatedUser user, String like, List<Long> ids) {
+        List<ResidentHit> result = new ArrayList<>(repository.residents(like, ids));
+        Set<Long> seen = new HashSet<>();
+        result.forEach(h -> seen.add(h.accountId()));
+        for (Object[] row : repository.applicants(like, ids)) {
+            Long accountId = (Long) row[0];
+            if (seen.add(accountId)) {
+                result.add(new ResidentHit(accountId, (String) row[1], null, null, (String) row[2], null));
+            }
+        }
+        if (user.isAdmin()) {
+            for (Object[] row : repository.anyResidents(like)) {
+                Long accountId = (Long) row[0];
+                if (seen.add(accountId)) {
+                    result.add(new ResidentHit(accountId, (String) row[1], null, null, null, null));
+                }
+            }
+        }
+        return result;
     }
 }

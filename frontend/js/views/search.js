@@ -2,6 +2,18 @@
 import { api } from '../api.js';
 import { esc, withMessage, BTN, INPUT, CARD } from '../ui.js';
 
+const SETTLEMENT_STATUS = { ACTIVE: 'проживає', MOVED_OUT: 'виселено' };
+
+/** Рядок під ПІБ: договір і кімната або, для студента без договору, стан заяви (D-10). */
+function residentDetails(h) {
+  if (h.contractNumber) {
+    return `Договір: <b>${esc(h.contractNumber)}</b> • Кімната: <b>${esc(h.roomNumber)}</b> • ${esc(h.dormitoryName)} (${SETTLEMENT_STATUS[h.status] ?? esc(h.status)})`;
+  }
+  return h.dormitoryName
+    ? `<span class="text-amber-700">Без договору · заява на поселення до «${esc(h.dormitoryName)}» очікує розгляду</span>`
+    : '<span class="text-slate-500">Без договору і без заяви на поселення</span>';
+}
+
 export async function renderSearch(container) {
   container.innerHTML = `
     <div class="max-w-4xl mx-auto space-y-6">
@@ -43,9 +55,7 @@ export async function renderSearch(container) {
           <div class="${CARD} flex flex-wrap justify-between items-center gap-3">
             <div>
               <div class="font-bold text-slate-800">${esc(h.fullName)}</div>
-              <div class="text-xs text-slate-500 mt-0.5">
-                Договір: <b>${esc(h.contractNumber)}</b> • Кімната: <b>${esc(h.roomNumber)}</b> • ${esc(h.dormitoryName)} (${h.status})
-              </div>
+              <div class="text-xs text-slate-500 mt-0.5">${residentDetails(h)}</div>
             </div>
             <button data-edit="${h.accountId}" class="text-sm font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors">
               <i class="fa-solid fa-pen-to-square mr-1"></i> Редагувати дані
