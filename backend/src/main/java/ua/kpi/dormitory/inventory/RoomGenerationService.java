@@ -31,10 +31,10 @@ public class RoomGenerationService {
     public int generate(Long dormitoryId, InventoryDtos.GenerateRoomsRequest req) {
         Dormitory dormitory = dormitoryService.getOrThrow(dormitoryId);
         if (rooms.existsByDormitoryId(dormitoryId)) {
-            throw ApiException.conflict("Структура приміщень уже згенерована; повторний запуск не дублює її");
+            throw ApiException.conflict("Кімнати для цього гуртожитку вже згенеровано; повторна генерація не виконується");
         }
         if (dormitory.getTotalFloors() != null && req.floors() > dormitory.getTotalFloors()) {
-            throw ApiException.badRequest("Кількість поверхів перевищує total_floors гуртожитку");
+            throw ApiException.badRequest("Кількість поверхів перевищує поверховість гуртожитку (" + dormitory.getTotalFloors() + ")");
         }
         RoomLayoutGenerator generator = generators.get(dormitory.getLayoutType());
         List<RoomSpec> specs;
