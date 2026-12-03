@@ -36,7 +36,7 @@ public class ReportController {
         ReportTable table = service.table(CurrentUser.get(), dormitoryId, type);
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(exporter.contentType()))
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + type + "." + exporter.format() + "\"")
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + type + "-dorm-" + dormitoryId + "." + exporter.format() + "\"")
                 .body(exporter.export(table));
     }
 }

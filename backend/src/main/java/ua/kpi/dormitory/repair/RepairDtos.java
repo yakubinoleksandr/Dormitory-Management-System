@@ -13,7 +13,9 @@ public final class RepairDtos {
 
     public record ChangeStatusRequest(@NotNull RepairStatus status, String managerComment) { }
 
-    public record RepairResponse(Long id, Long roomId, RepairCategory category, String description,
+    /** roomNumber/blockName/residentFullName — щоб завідуюча знала, куди направити майстра (D-17). */
+    public record RepairResponse(Long id, Long roomId, String roomNumber, String blockName, int floor,
+                                 String residentFullName, RepairCategory category, String description,
                                  RepairStatus status, String managerComment,
                                  LocalDateTime createdAt, LocalDateTime updatedAt) { }
 }

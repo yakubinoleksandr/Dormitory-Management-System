@@ -11,7 +11,7 @@ export async function renderReports(container) {
       <div class="space-y-4">
         ${[
           ['residents', 'Список проживаючих мешканців', 'Повний перелік студентів із зазначенням кімнат, ліжко-місць та номерів договорів', 'fa-users'],
-          ['free-beds', 'Звіт по вільних ліжко-місцях', 'Повний перелік вільних кімнат та доступних ліжко-місць у вибраному гуртожитку', 'fa-bed'],
+          ['free-beds', 'Звіт по вільних ліжко-місцях', 'Підсумки по поверхах і перелік кімнат з кількістю та номерами вільних ліжок (кімнати на ремонті не враховуються)', 'fa-bed'],
         ].map(([type, title, desc, icon]) => `
           <div class="${CARD} flex flex-wrap items-center justify-between gap-4 hover:shadow-md transition-shadow">
             <div class="flex items-start gap-4">

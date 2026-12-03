@@ -26,7 +26,7 @@ public class SettlementController {
     @PreAuthorize("hasAuthority('ROLE_RESIDENT')")
     @ResponseStatus(HttpStatus.CREATED)
     public SettlementDtos.ApplicationResponse createApplication(@Valid @RequestBody SettlementDtos.CreateApplicationRequest request) {
-        return applicationService.create(CurrentUser.get(), request.dormitoryId());
+        return applicationService.create(CurrentUser.get(), request);
     }
 
     @GetMapping("/settlement-applications/mine")
@@ -73,8 +73,9 @@ public class SettlementController {
         return settlementService.reject(CurrentUser.get(), id);
     }
 
+    /** FR-09: терміни проживання змінює завідуюча свого гуртожитку або адміністратор. */
     @PatchMapping("/settlements/{id}")
-    @PreAuthorize("hasAuthority('ROLE_MANAGER')")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ROLE_MANAGER')")
     public SettlementDtos.SettlementResponse updateTerms(@PathVariable Long id,
                                                          @Valid @RequestBody SettlementDtos.UpdateTermsRequest request) {
         return settlementService.updateTerms(CurrentUser.get(), id, request);

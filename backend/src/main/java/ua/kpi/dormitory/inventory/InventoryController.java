@@ -16,10 +16,13 @@ public class InventoryController {
     private final DormitoryService dormitoryService;
     private final RoomGenerationService generationService;
     private final RoomQueryService queryService;
+    private final RoomMaintenanceService maintenanceService;
     private final AccessPolicy access;
 
     public InventoryController(DormitoryService dormitoryService, RoomGenerationService generationService,
-                               RoomQueryService queryService, AccessPolicy access) {
+                               RoomQueryService queryService, RoomMaintenanceService maintenanceService,
+                               AccessPolicy access) {
+        this.maintenanceService = maintenanceService;
         this.dormitoryService = dormitoryService;
         this.generationService = generationService;
         this.queryService = queryService;
@@ -57,6 +60,15 @@ public class InventoryController {
     public List<InventoryDtos.BedResponse> beds(@PathVariable Long id, @PathVariable Long roomId) {
         access.requireManagerOf(CurrentUser.get(), id);
         return queryService.beds(id, roomId);
+    }
+
+    /** FR-05: завідуюча переводить кімнату свого гуртожитку на ремонт (сірий статус) і повертає назад. */
+    @PatchMapping("/{id}/rooms/{roomId}/status")
+    @PreAuthorize("hasAuthority('ROLE_MANAGER')")
+    public InventoryDtos.RoomResponse setRoomStatus(@PathVariable Long id, @PathVariable Long roomId,
+                                                    @Valid @RequestBody InventoryDtos.RoomStatusRequest request) {
+        access.requireManagerOf(CurrentUser.get(), id);
+        return maintenanceService.setRepair(id, roomId, request.repair());
     }
 
     @GetMapping("/{id}/free-beds")

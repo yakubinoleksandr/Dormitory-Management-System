@@ -15,7 +15,7 @@ export async function renderRooms(container) {
   const preselectedDormId = sessionStorage.getItem('dms.settleDormId');
 
   container.innerHTML = `
-    <div id="stats" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6"></div>
+    <div id="stats" class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6"></div>
 
     ${preselectedAppId ? `
     <div class="bg-blue-50 border border-blue-200 text-blue-800 px-4 py-3 rounded-xl mb-4 flex justify-between items-center text-sm">
@@ -65,6 +65,10 @@ export async function renderRooms(container) {
       <div class="bg-amber-50 p-4 rounded-xl border border-amber-200 flex flex-col items-center">
         <span class="text-3xl font-bold text-amber-600">${rooms.filter(r => r.status === 'PARTIAL').length}</span>
         <span class="text-xs font-medium text-amber-700 mt-1">Частково зайнятих</span>
+      </div>
+      <div class="bg-slate-100 p-4 rounded-xl border border-slate-300 flex flex-col items-center">
+        <span class="text-3xl font-bold text-slate-600">${rooms.filter(r => r.status === 'REPAIR').length}</span>
+        <span class="text-xs font-medium text-slate-600 mt-1">На ремонті</span>
       </div>`;
   };
 
@@ -88,8 +92,44 @@ export async function renderRooms(container) {
     });
   };
 
+  // FR-05: перевести на ремонт / повернути з ремонту
+  async function setRepair(room, repair) {
+    const question = repair
+      ? `Перевести кімнату ${room.roomNumber} на ремонт? Поселення в неї буде заблоковане.`
+      : `Повернути кімнату ${room.roomNumber} з ремонту?`;
+    if (!confirm(question)) return;
+    const r = await withMessage(container,
+      () => api(`/dormitories/${dormitoryId}/rooms/${room.id}/status`, { method: 'PATCH', body: { repair } }),
+      repair ? `Кімнату ${room.roomNumber} переведено на ремонт` : `Кімнату ${room.roomNumber} повернуто з ремонту`);
+    if (r) {
+      container.querySelector('#panel').innerHTML = '';
+      await load();
+    }
+  }
+
+  function repairPanel(room) {
+    const panel = container.querySelector('#panel');
+    panel.innerHTML = `
+      <div class="${CARD} border-l-4 border-l-slate-400 space-y-3 max-w-xl fade-in">
+        <div class="flex justify-between items-center">
+          <h3 class="text-lg font-bold text-slate-800">Кімната ${esc(room.roomNumber)} — на ремонті</h3>
+          <button type="button" data-close class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <p class="text-sm text-slate-600">Поселення й переселення в цю кімнату заблоковані, її місця не враховуються у звіті вільних місць.</p>
+        <button data-unrepair class="${BTN}"><i class="fa-solid fa-screwdriver-wrench"></i> Повернути з ремонту</button>
+      </div>`;
+    panel.querySelector('[data-close]').addEventListener('click', () => { panel.innerHTML = ''; });
+    panel.querySelector('[data-unrepair]').addEventListener('click', () => setRepair(room, false));
+    panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
   async function openRoom(roomId) {
     const room = rooms.find((r) => r.id === roomId);
+    if (room.status === 'REPAIR') {
+      repairPanel(room);
+      return;
+    }
+    const occupiedNow = room.capacity - room.freeBeds;
     const panel = container.querySelector('#panel');
     const [beds, apps] = await Promise.all([
       api(`/dormitories/${dormitoryId}/rooms/${roomId}/beds`),
@@ -123,15 +163,24 @@ export async function renderRooms(container) {
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Початок проживання</label>
-            <input name="startDate" type="date" min="2020-01-01" max="2099-12-31" required class="${INPUT}">
+            <input name="startDate" type="date" min="2000-01-01" max="2100-12-31" required class="${INPUT}">
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Кінець проживання</label>
-            <input name="endDate" type="date" min="2020-01-01" max="2099-12-31" required class="${INPUT}">
+            <input name="endDate" type="date" min="2000-01-01" max="2100-12-31" required class="${INPUT}">
           </div>
         </div>
-        <button class="${BTN}"><i class="fa-solid fa-user-check"></i> Поселити мешканця</button>
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+          <button class="${BTN}"><i class="fa-solid fa-user-check"></i> Поселити мешканця</button>
+          <button type="button" data-repair ${occupiedNow ? 'disabled title="Спочатку переселіть мешканців"' : ''}
+            class="text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed px-4 py-2 rounded-lg">
+            <i class="fa-solid fa-screwdriver-wrench mr-1"></i> На ремонт
+          </button>
+        </div>
+        ${occupiedNow ? '<p class="text-xs text-slate-500">Перевести на ремонт можна лише порожню кімнату.</p>' : ''}
       </form>`;
+
+    panel.querySelector('[data-repair]').addEventListener('click', () => setRepair(room, true));
 
     panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 

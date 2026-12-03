@@ -8,6 +8,7 @@ import ua.kpi.dormitory.inventory.*;
 import ua.kpi.dormitory.security.AccessPolicy;
 import ua.kpi.dormitory.security.AuthenticatedUser;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -16,6 +17,9 @@ import java.util.List;
  */
 @Service
 public class SettlementService {
+    private static final LocalDate MIN_DATE = LocalDate.of(2000, 1, 1);
+    private static final LocalDate MAX_DATE = LocalDate.of(2100, 12, 31);
+
     private final AccountRepository accounts;
     private final SettlementApplicationRepository applications;
     private final SettlementRepository settlements;
@@ -43,9 +47,7 @@ public class SettlementService {
 
     @Transactional
     public SettlementDtos.SettlementResponse settle(AuthenticatedUser manager, SettlementDtos.SettleRequest req) {
-        if (req.startDate().isAfter(req.endDate())) {
-            throw ApiException.badRequest("start_date не може бути пізнішою за end_date");
-        }
+        validateTerms(req.startDate(), req.endDate());
         Long residentId = applications.findResidentIdById(req.applicationId())
                 .orElseThrow(() -> ApiException.notFound("Заявку не знайдено"));
 
@@ -133,17 +135,23 @@ public class SettlementService {
         return new SettlementDtos.ApplicationResponse(app.getId(), app.getDormitory().getId(), app.getStatus());
     }
 
-    /** FR-09: зміна термінів проживання (завідуюча свого корпусу). Статус договору змінюється виселенням. */
+    /**
+     * FR-09: зміна термінів проживання — завідуюча свого корпусу або адміністратор (D-09).
+     * Статус договору змінюється виселенням; закритий договір не редагується.
+     */
     @Transactional
-    public SettlementDtos.SettlementResponse updateTerms(AuthenticatedUser manager, Long settlementId,
+    public SettlementDtos.SettlementResponse updateTerms(AuthenticatedUser actor, Long settlementId,
                                                          SettlementDtos.UpdateTermsRequest req) {
-        if (req.startDate().isAfter(req.endDate())) {
-            throw ApiException.badRequest("start_date не може бути пізнішою за end_date");
-        }
+        validateTerms(req.startDate(), req.endDate());
         Long dormitoryId = settlements.findDormitoryIdById(settlementId)
                 .orElseThrow(() -> ApiException.notFound("Договір не знайдено"));
-        access.requireManagerOf(manager, dormitoryId);
+        if (!actor.isAdmin()) {
+            access.requireManagerOf(actor, dormitoryId);
+        }
         Settlement s = settlements.lockById(settlementId).orElseThrow();
+        if (s.getStatus() != SettlementStatus.ACTIVE) {
+            throw ApiException.conflict("Договір закрито: терміни змінювати не можна");
+        }
         s.setStartDate(req.startDate());
         s.setEndDate(req.endDate());
         return toResponse(s);
@@ -205,6 +213,16 @@ public class SettlementService {
             refreshRoomStatus(newRoom);
         }
         return toResponse(s);
+    }
+
+    /** Розумний діапазон дат договору: відсікає помилки введення на кшталт 01.12.111111 (D-19). */
+    static void validateTerms(LocalDate start, LocalDate end) {
+        if (start.isBefore(MIN_DATE) || end.isAfter(MAX_DATE)) {
+            throw ApiException.badRequest("Некоректна дата: рік має бути в межах від 2000 до 2100");
+        }
+        if (start.isAfter(end)) {
+            throw ApiException.badRequest("Дата початку проживання не може бути пізнішою за дату завершення");
+        }
     }
 
     private void refreshRoomStatus(Room room) {

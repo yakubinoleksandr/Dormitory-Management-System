@@ -89,6 +89,9 @@ class SettlementFlowIT {
         admin = login("admin", "Admin-pass-123");
         dormId = call(post("/api/dormitories"), admin, java.util.Map.of("nameOrNumber", "ГУР-5", "address", "Київ",
                 "totalFloors", 5, "layoutType", "BLOCK"), 201).get("id").asLong();
+        // D-08: адреса обов'язкова
+        call(post("/api/dormitories"), admin, java.util.Map.of("nameOrNumber", "Без адреси",
+                "totalFloors", 1, "layoutType", "CORRIDOR"), 400);
 
         // 2 поверхи × 1 блок × 2 кімнати, по 2 місця => 4 кімнати
         JsonNode gen = call(post("/api/dormitories/" + dormId + "/rooms/generate"), admin,
@@ -121,6 +124,10 @@ class SettlementFlowIT {
         appId2 = call(post("/api/settlement-applications"), res2, java.util.Map.of("dormitoryId", dormId), 201).get("id").asLong();
         // дублікат активної заявки
         call(post("/api/settlement-applications"), res1, java.util.Map.of("dormitoryId", dormId), 409);
+        // D-10: студента, який лише подав заяву, знаходить пошук
+        JsonNode applicant = call(get("/api/search?q=петренко"), manager, null, 200).get("residents");
+        assertEquals(1, applicant.size());
+        assertTrue(applicant.get(0).get("contractNumber").isNull());
 
         JsonNode rooms = call(get("/api/dormitories/" + dormId + "/rooms"), manager, null, 200);
         assertEquals(4, rooms.size());
@@ -169,7 +176,7 @@ class SettlementFlowIT {
         mvc.perform(get("/api/dormitories")).andExpect(status().isUnauthorized());
         call(get("/api/reports/residents?dormitoryId=" + dormId), res1, null, 403);
         call(get("/api/settlement-applications?dormitoryId=" + dormId), res1, null, 403);
-        call(post("/api/dormitories"), manager, java.util.Map.of("nameOrNumber", "X", "totalFloors", 1, "layoutType", "CORRIDOR"), 403);
+        call(post("/api/dormitories"), manager, java.util.Map.of("nameOrNumber", "X", "address", "Київ", "totalFloors", 1, "layoutType", "CORRIDOR"), 403);
         call(get("/api/search?q=Іван"), res1, null, 403);
         call(get("/api/settlements?dormitoryId=" + dormId), res1, null, 403);
         call(get("/api/dormitories/" + dormId + "/free-beds"), res1, null, 403);
@@ -264,6 +271,34 @@ class SettlementFlowIT {
         assertEquals("FREE", roomOf(room1).get("status").asText());
         call(patch("/api/settlements/" + settlement1 + "/move-out"), manager, null, 409);
         assertEquals("FREE", roomOf(room1).get("status").asText());
+
+        // D-12: квитанція за закритим договором і нова заява за наявності активного договору — 409
+        MockMultipartFile late = new MockMultipartFile("receipt", "r.pdf", "application/pdf", "%PDF-1.4 late".getBytes());
+        mvc.perform(multipart("/api/settlements/" + settlement1 + "/payments").file(late)
+                .param("amount", "100.00").param("method", "card").header("Authorization", "Bearer " + res1))
+                .andExpect(status().isConflict());
+        call(post("/api/settlement-applications"), res2, java.util.Map.of("dormitoryId", dormId), 409);
+
+        // D-03: порожню кімнату можна перевести на ремонт і повернути; зайняту — ні
+        String status1 = "/api/dormitories/" + dormId + "/rooms/" + room1 + "/status";
+        assertEquals("REPAIR", call(patch(status1), manager, java.util.Map.of("repair", true), 200).get("status").asText());
+        assertEquals("REPAIR", roomOf(room1).get("status").asText());
+        // 8 місць − 1 зайняте (res2) − 2 місця кімнати на ремонті
+        assertEquals(5, call(get("/api/dormitories/" + dormId + "/free-beds"), manager, null, 200).size());
+        call(patch("/api/dormitories/" + dormId + "/rooms/" + room2 + "/status"), manager, java.util.Map.of("repair", true), 409);
+        call(patch(status1), res2, java.util.Map.of("repair", false), 403);
+        assertEquals("FREE", call(patch(status1), manager, java.util.Map.of("repair", false), 200).get("status").asText());
+        assertEquals(7, call(get("/api/dormitories/" + dormId + "/free-beds"), manager, null, 200).size());
+
+        // D-09: терміни змінює і адміністратор; закритий договір і некоректні дати — ні
+        var terms = java.util.Map.of("startDate", "2026-09-01", "endDate", "2027-08-31");
+        assertEquals("2027-08-31", call(patch("/api/settlements/" + settlement2), admin, terms, 200).get("endDate").asText());
+        call(patch("/api/settlements/" + settlement1), manager, terms, 409);
+        call(patch("/api/settlements/" + settlement2), manager,
+                java.util.Map.of("startDate", "2027-09-01", "endDate", "2026-09-01"), 400);
+        // D-19: 6-значний рік — 400, а не 500
+        call(patch("/api/settlements/" + settlement2), manager,
+                java.util.Map.of("startDate", "111111-12-01", "endDate", "275760-02-01"), 400);
 
         assertTrue(resident2Id > 0);
     }

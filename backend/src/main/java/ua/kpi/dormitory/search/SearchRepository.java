@@ -17,7 +17,7 @@ public class SearchRepository {
     public List<ResidentHit> residents(String like, Collection<Long> dormitoryIds) {
         return em.createQuery("""
                 select new ua.kpi.dormitory.search.ResidentHit(p.account.id, p.fullName, s.contractNumber,
-                       r.roomNumber, d.nameOrNumber, s.status)
+                       r.roomNumber, d.nameOrNumber, s.status, s.id, s.startDate, s.endDate)
                 from Settlement s
                   join s.bed b join b.room r join r.dormitory d
                   join ua.kpi.dormitory.profile.ResidentProfile p on p.account = s.residentAccount
@@ -25,6 +25,33 @@ public class SearchRepository {
                   and (lower(p.fullName) like :q or lower(s.contractNumber) like :q)
                 order by p.fullName""", ResidentHit.class)
                 .setParameter("ids", dormitoryIds).setParameter("q", like).setMaxResults(LIMIT).getResultList();
+    }
+
+    /**
+     * Студенти без договору, які подали заяву (PENDING) до одного з дозволених гуртожитків (D-10).
+     * Рядок: accountId, fullName, назва гуртожитку заяви.
+     */
+    public List<Object[]> applicants(String like, Collection<Long> dormitoryIds) {
+        return em.createQuery("""
+                select p.account.id, p.fullName, d.nameOrNumber
+                from ua.kpi.dormitory.settlement.SettlementApplication a
+                  join a.dormitory d
+                  join ua.kpi.dormitory.profile.ResidentProfile p on p.account = a.residentAccount
+                where d.id in :ids
+                  and a.status = ua.kpi.dormitory.settlement.ApplicationStatus.PENDING
+                  and lower(p.fullName) like :q
+                order by p.fullName""", Object[].class)
+                .setParameter("ids", dormitoryIds).setParameter("q", like).setMaxResults(LIMIT).getResultList();
+    }
+
+    /** Для адміністратора: будь-який мешканець за ПІБ, навіть без заяви й договору. Рядок: accountId, fullName. */
+    public List<Object[]> anyResidents(String like) {
+        return em.createQuery("""
+                select p.account.id, p.fullName
+                from ua.kpi.dormitory.profile.ResidentProfile p
+                where lower(p.fullName) like :q
+                order by p.fullName""", Object[].class)
+                .setParameter("q", like).setMaxResults(LIMIT).getResultList();
     }
 
     public List<RoomHit> rooms(String like, Collection<Long> dormitoryIds) {
