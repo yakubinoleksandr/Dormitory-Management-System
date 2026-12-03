@@ -123,11 +123,11 @@ export async function renderRooms(container) {
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Початок проживання</label>
-            <input name="startDate" type="date" min="2020-01-01" max="2099-12-31" required class="${INPUT}">
+            <input name="startDate" type="date" min="2000-01-01" max="2100-12-31" required class="${INPUT}">
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Кінець проживання</label>
-            <input name="endDate" type="date" min="2020-01-01" max="2099-12-31" required class="${INPUT}">
+            <input name="endDate" type="date" min="2000-01-01" max="2100-12-31" required class="${INPUT}">
           </div>
         </div>
         <button class="${BTN}"><i class="fa-solid fa-user-check"></i> Поселити мешканця</button>
