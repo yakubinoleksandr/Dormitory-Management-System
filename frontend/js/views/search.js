@@ -1,6 +1,7 @@
 // FR-17: глобальний пошук; FR-09: редагування контактних даних знайденого мешканця.
 import { api } from '../api.js';
 import { esc, withMessage, BTN, INPUT, CARD } from '../ui.js';
+import { openTermsEditor } from './terms.js';
 
 const SETTLEMENT_STATUS = { ACTIVE: 'проживає', MOVED_OUT: 'виселено' };
 
@@ -57,9 +58,15 @@ export async function renderSearch(container) {
               <div class="font-bold text-slate-800">${esc(h.fullName)}</div>
               <div class="text-xs text-slate-500 mt-0.5">${residentDetails(h)}</div>
             </div>
-            <button data-edit="${h.accountId}" class="text-sm font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors">
-              <i class="fa-solid fa-pen-to-square mr-1"></i> Редагувати дані
-            </button>
+            <div class="flex gap-2">
+              ${h.status === 'ACTIVE' ? `
+              <button data-terms="${h.settlementId}" class="text-sm font-medium text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-lg transition-colors">
+                <i class="fa-solid fa-calendar-days mr-1"></i> Терміни проживання
+              </button>` : ''}
+              <button data-edit="${h.accountId}" class="text-sm font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors">
+                <i class="fa-solid fa-pen-to-square mr-1"></i> Редагувати дані
+              </button>
+            </div>
           </div>`).join('') : '<p class="text-sm text-slate-500 bg-white p-4 rounded-xl border border-slate-200">Мешканців не знайдено</p>'}
       </section>
 
@@ -88,6 +95,10 @@ export async function renderSearch(container) {
       </div>`;
 
     out.querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => edit(Number(b.dataset.edit))));
+    out.querySelectorAll('[data-terms]').forEach((b) => b.addEventListener('click', () => {
+      const hit = r.residents.find((h) => h.settlementId === Number(b.dataset.terms));
+      if (hit) openTermsEditor(container, out.querySelector('#editor'), hit, () => runSearch(lastQuery));
+    }));
   };
 
   searchInput.addEventListener('input', (e) => {

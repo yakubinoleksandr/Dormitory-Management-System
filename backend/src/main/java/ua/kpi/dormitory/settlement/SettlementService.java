@@ -135,15 +135,23 @@ public class SettlementService {
         return new SettlementDtos.ApplicationResponse(app.getId(), app.getDormitory().getId(), app.getStatus());
     }
 
-    /** FR-09: зміна термінів проживання (завідуюча свого корпусу). Статус договору змінюється виселенням. */
+    /**
+     * FR-09: зміна термінів проживання — завідуюча свого корпусу або адміністратор (D-09).
+     * Статус договору змінюється виселенням; закритий договір не редагується.
+     */
     @Transactional
-    public SettlementDtos.SettlementResponse updateTerms(AuthenticatedUser manager, Long settlementId,
+    public SettlementDtos.SettlementResponse updateTerms(AuthenticatedUser actor, Long settlementId,
                                                          SettlementDtos.UpdateTermsRequest req) {
         validateTerms(req.startDate(), req.endDate());
         Long dormitoryId = settlements.findDormitoryIdById(settlementId)
                 .orElseThrow(() -> ApiException.notFound("Договір не знайдено"));
-        access.requireManagerOf(manager, dormitoryId);
+        if (!actor.isAdmin()) {
+            access.requireManagerOf(actor, dormitoryId);
+        }
         Settlement s = settlements.lockById(settlementId).orElseThrow();
+        if (s.getStatus() != SettlementStatus.ACTIVE) {
+            throw ApiException.conflict("Договір закрито: терміни змінювати не можна");
+        }
         s.setStartDate(req.startDate());
         s.setEndDate(req.endDate());
         return toResponse(s);

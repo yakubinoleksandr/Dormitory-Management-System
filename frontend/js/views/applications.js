@@ -1,6 +1,7 @@
 // Завідуюча: розгляд заяв на поселення (FR-07), виселення та переселення (FR-08) без введення внутрішніх id.
 import { api } from '../api.js';
 import { esc, dormitorySelect, withMessage, BTN, INPUT, CARD } from '../ui.js';
+import { openTermsEditor } from './terms.js';
 
 export async function renderApplications(container) {
   container.innerHTML = `
@@ -170,6 +171,9 @@ export async function renderApplications(container) {
         <td class="p-4 text-sm text-slate-700">Кім. ${esc(r.roomNumber)}, ліжко ${r.bedNumber}</td>
         <td class="p-4 text-xs text-slate-500">${r.startDate} — ${r.endDate}</td>
         <td class="p-4 text-right whitespace-nowrap">
+          <button data-terms="${r.id}" class="text-sm font-medium text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-lg transition-colors mr-1">
+            <i class="fa-solid fa-calendar-days mr-1"></i> Термін
+          </button>
           <button data-move="${r.id}" class="text-sm font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors">
             <i class="fa-solid fa-right-left mr-1"></i> Переселити
           </button>
@@ -181,6 +185,10 @@ export async function renderApplications(container) {
         residents.length ? 'За вашим запитом нікого не знайдено' : 'У гуртожитку немає активних договорів'}</td></tr>`;
 
     tbody.querySelectorAll('[data-out]').forEach((b) => b.addEventListener('click', () => evict(Number(b.dataset.out))));
+    tbody.querySelectorAll('[data-terms]').forEach((b) => b.addEventListener('click', () => {
+      const r = find(Number(b.dataset.terms));
+      if (r) openTermsEditor(container, relocateBox, { settlementId: r.id, ...r }, loadResidents);
+    }));
     tbody.querySelectorAll('[data-move]').forEach((b) => b.addEventListener('click', () => openRelocate(Number(b.dataset.move))));
   };
 

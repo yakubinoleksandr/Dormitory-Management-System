@@ -17,7 +17,7 @@ public class SearchRepository {
     public List<ResidentHit> residents(String like, Collection<Long> dormitoryIds) {
         return em.createQuery("""
                 select new ua.kpi.dormitory.search.ResidentHit(p.account.id, p.fullName, s.contractNumber,
-                       r.roomNumber, d.nameOrNumber, s.status)
+                       r.roomNumber, d.nameOrNumber, s.status, s.id, s.startDate, s.endDate)
                 from Settlement s
                   join s.bed b join b.room r join r.dormitory d
                   join ua.kpi.dormitory.profile.ResidentProfile p on p.account = s.residentAccount

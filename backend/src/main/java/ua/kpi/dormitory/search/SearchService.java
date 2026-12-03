@@ -55,14 +55,14 @@ public class SearchService {
         for (Object[] row : repository.applicants(like, ids)) {
             Long accountId = (Long) row[0];
             if (seen.add(accountId)) {
-                result.add(new ResidentHit(accountId, (String) row[1], null, null, (String) row[2], null));
+                result.add(ResidentHit.withoutSettlement(accountId, (String) row[1], (String) row[2]));
             }
         }
         if (user.isAdmin()) {
             for (Object[] row : repository.anyResidents(like)) {
                 Long accountId = (Long) row[0];
                 if (seen.add(accountId)) {
-                    result.add(new ResidentHit(accountId, (String) row[1], null, null, null, null));
+                    result.add(ResidentHit.withoutSettlement(accountId, (String) row[1], null));
                 }
             }
         }
