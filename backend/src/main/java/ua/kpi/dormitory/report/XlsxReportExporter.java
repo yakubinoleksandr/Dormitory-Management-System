@@ -29,13 +29,20 @@ public class XlsxReportExporter implements ReportExporter {
             CellStyle header = workbook.createCellStyle();
             header.setFont(bold);
 
-            Row head = sheet.createRow(0);
+            int r = 0;
+            Row titleRow = sheet.createRow(r++);
+            titleRow.createCell(0).setCellValue(table.title());
+            titleRow.getCell(0).setCellStyle(header);
+            for (String line : table.summary()) {
+                sheet.createRow(r++).createCell(0).setCellValue(line);
+            }
+            r++;   // порожній рядок перед таблицею
+            Row head = sheet.createRow(r++);
             for (int c = 0; c < table.headers().size(); c++) {
                 head.createCell(c).setCellValue(table.headers().get(c));
                 head.getCell(c).setCellStyle(header);
                 sheet.setColumnWidth(c, 6500);   // фіксована ширина: autoSize потребує AWT-шрифтів на сервері
             }
-            int r = 1;
             for (List<String> row : table.rows()) {
                 Row excelRow = sheet.createRow(r++);
                 for (int c = 0; c < row.size(); c++) {

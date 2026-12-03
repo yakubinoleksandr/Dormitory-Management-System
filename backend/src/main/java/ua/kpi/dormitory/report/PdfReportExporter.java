@@ -51,8 +51,13 @@ public class PdfReportExporter implements ReportExporter {
             PdfWriter.getInstance(document, out);
             document.open();
             Paragraph heading = new Paragraph(table.title(), title);
-            heading.setSpacingAfter(12);
+            heading.setSpacingAfter(table.summary().isEmpty() ? 12 : 6);
             document.add(heading);
+            for (int i = 0; i < table.summary().size(); i++) {
+                Paragraph line = new Paragraph(table.summary().get(i), i == 0 ? head : cell);
+                line.setSpacingAfter(i == table.summary().size() - 1 ? 12 : 2);
+                document.add(line);
+            }
 
             PdfPTable pdf = new PdfPTable(table.headers().size());
             pdf.setWidthPercentage(100);

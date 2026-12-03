@@ -27,9 +27,10 @@ public class ReportRepository {
                 .getResultList();
     }
 
+    /** Рядок: floor, blockName (null для коридорного), roomNumber, bedNumber. */
     public List<Object[]> freeBeds(Long dormitoryId) {
         return em.createQuery("""
-                select r.roomNumber, b.bedNumber from Bed b join b.room r
+                select r.floor, r.blockName, r.roomNumber, b.bedNumber from Bed b join b.room r
                 where r.dormitory.id = :dormitoryId and b.occupied = false
                   and r.status <> ua.kpi.dormitory.inventory.RoomStatus.REPAIR
                 order by r.floor, r.roomNumber, b.bedNumber
