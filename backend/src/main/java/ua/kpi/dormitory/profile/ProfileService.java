@@ -5,7 +5,11 @@ import org.springframework.transaction.annotation.Transactional;
 import ua.kpi.dormitory.common.ApiException;
 import ua.kpi.dormitory.security.AccessPolicy;
 import ua.kpi.dormitory.security.AuthenticatedUser;
+import ua.kpi.dormitory.settlement.SettlementApplicationRepository;
 import ua.kpi.dormitory.settlement.SettlementRepository;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /** FR-09: редагування контактних даних мешканця завідуючою (свого корпусу) або адміністратором. */
 @Service
@@ -13,8 +17,11 @@ public class ProfileService {
     private final ResidentProfileRepository profiles;
     private final SettlementRepository settlements;
     private final AccessPolicy access;
+    private final SettlementApplicationRepository applications;
 
-    public ProfileService(ResidentProfileRepository profiles, SettlementRepository settlements, AccessPolicy access) {
+    public ProfileService(ResidentProfileRepository profiles, SettlementRepository settlements, AccessPolicy access,
+                          SettlementApplicationRepository applications) {
+        this.applications = applications;
         this.profiles = profiles;
         this.settlements = settlements;
         this.access = access;
@@ -53,7 +60,9 @@ public class ProfileService {
         if (!actor.isManager()) {
             return;
         }
-        boolean allowed = settlements.findDormitoryIdsByResident(accountId).stream()
+        List<Long> dormitoryIds = new ArrayList<>(settlements.findDormitoryIdsByResident(accountId));
+        dormitoryIds.addAll(applications.findDormitoryIdsByResident(accountId));   // студент лише подав заяву
+        boolean allowed = dormitoryIds.stream()
                 .anyMatch(id -> {
                     try {
                         access.requireManagerOf(actor, id);

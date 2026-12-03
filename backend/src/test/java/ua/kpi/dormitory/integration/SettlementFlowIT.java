@@ -124,6 +124,10 @@ class SettlementFlowIT {
         appId2 = call(post("/api/settlement-applications"), res2, java.util.Map.of("dormitoryId", dormId), 201).get("id").asLong();
         // дублікат активної заявки
         call(post("/api/settlement-applications"), res1, java.util.Map.of("dormitoryId", dormId), 409);
+        // D-10: студента, який лише подав заяву, знаходить пошук
+        JsonNode applicant = call(get("/api/search?q=петренко"), manager, null, 200).get("residents");
+        assertEquals(1, applicant.size());
+        assertTrue(applicant.get(0).get("contractNumber").isNull());
 
         JsonNode rooms = call(get("/api/dormitories/" + dormId + "/rooms"), manager, null, 200);
         assertEquals(4, rooms.size());
