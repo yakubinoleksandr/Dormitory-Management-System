@@ -290,6 +290,16 @@ class SettlementFlowIT {
         assertEquals("FREE", call(patch(status1), manager, java.util.Map.of("repair", false), 200).get("status").asText());
         assertEquals(7, call(get("/api/dormitories/" + dormId + "/free-beds"), manager, null, 200).size());
 
+        // D-09: терміни змінює і адміністратор; закритий договір і некоректні дати — ні
+        var terms = java.util.Map.of("startDate", "2026-09-01", "endDate", "2027-08-31");
+        assertEquals("2027-08-31", call(patch("/api/settlements/" + settlement2), admin, terms, 200).get("endDate").asText());
+        call(patch("/api/settlements/" + settlement1), manager, terms, 409);
+        call(patch("/api/settlements/" + settlement2), manager,
+                java.util.Map.of("startDate", "2027-09-01", "endDate", "2026-09-01"), 400);
+        // D-19: 6-значний рік — 400, а не 500
+        call(patch("/api/settlements/" + settlement2), manager,
+                java.util.Map.of("startDate", "111111-12-01", "endDate", "275760-02-01"), 400);
+
         assertTrue(resident2Id > 0);
     }
 
