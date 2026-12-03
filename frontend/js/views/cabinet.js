@@ -75,9 +75,23 @@ export async function renderCabinet(container) {
             <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Оберіть гуртожиток</label>
             <select name="dormitoryId" id="applyDorm" class="${INPUT}"></select>
           </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Курс</label>
+              <input name="course" type="number" min="1" max="6" placeholder="1–6" class="${INPUT}">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Група</label>
+              <input name="groupName" maxlength="20" placeholder="ІО-44" class="${INPUT}">
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Телефон</label>
+            <input name="phone" maxlength="20" placeholder="+380..." class="${INPUT}">
+          </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Пільги (за наявності)</label>
-            <input name="privileges" placeholder="Наприклад: ВПО, сирота тощо" class="${INPUT}">
+            <textarea name="benefitsInfo" maxlength="1000" placeholder="Наприклад: ВПО, сирота тощо" class="${INPUT} h-16 resize-none"></textarea>
           </div>
           <button class="${BTN} w-full"><i class="fa-solid fa-paper-plane"></i> Подати заяву</button>
         </form>
@@ -89,8 +103,13 @@ export async function renderCabinet(container) {
     </div>`;
 
   if (!p) {
-    const dorms = await api('/dormitories');
+    const [dorms, profile] = await Promise.all([api('/dormitories'), api('/profile/me')]);
     box.querySelector('#applyDorm').innerHTML = dorms.map((d) => `<option value="${d.id}">${esc(d.nameOrNumber)}</option>`).join('');
+    // підставляємо дані з профілю, щоб студент лише перевірив і доповнив їх
+    const applyForm = box.querySelector('#apply');
+    ['course', 'groupName', 'phone', 'benefitsInfo'].forEach((name) => {
+      if (profile?.[name] != null) applyForm.elements[name].value = profile[name];
+    });
     const label = {
       PENDING: '<span class="px-2.5 py-0.5 bg-amber-100 text-amber-700 rounded-full text-xs font-semibold">Очікує розгляду</span>',
       APPROVED: '<span class="px-2.5 py-0.5 bg-emerald-100 text-emerald-700 rounded-full text-xs font-semibold">Схвалено</span>',
@@ -109,7 +128,13 @@ export async function renderCabinet(container) {
       const d = formData(e.target);
       await withMessage(container, () => api('/settlement-applications', {
         method: 'POST',
-        body: { dormitoryId: Number(d.dormitoryId), privileges: d.privileges?.trim() || null }
+        body: {
+          dormitoryId: Number(d.dormitoryId),
+          course: d.course ? Number(d.course) : null,
+          groupName: d.groupName?.trim() || null,
+          phone: d.phone?.trim() || null,
+          benefitsInfo: d.benefitsInfo?.trim() || null,
+        },
       }), 'Заяву успішно подано');
       await refresh();
     });

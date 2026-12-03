@@ -23,7 +23,8 @@ public interface SettlementApplicationRepository extends JpaRepository<Settlemen
     Optional<Long> findResidentIdById(@Param("id") Long id);
 
     @Query("""
-            select new ua.kpi.dormitory.settlement.ApplicationRow(a.id, a.residentAccount.id, p.fullName, a.status, a.createdAt)
+            select new ua.kpi.dormitory.settlement.ApplicationRow(a.id, a.residentAccount.id, p.fullName, a.status, a.createdAt,
+                   p.course, p.groupName, p.benefitsInfo)
             from SettlementApplication a
               join ua.kpi.dormitory.profile.ResidentProfile p on p.account = a.residentAccount
             where a.dormitory.id = :dormitoryId and a.status = :status

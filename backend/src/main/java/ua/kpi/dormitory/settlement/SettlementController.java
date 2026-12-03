@@ -26,7 +26,7 @@ public class SettlementController {
     @PreAuthorize("hasAuthority('ROLE_RESIDENT')")
     @ResponseStatus(HttpStatus.CREATED)
     public SettlementDtos.ApplicationResponse createApplication(@Valid @RequestBody SettlementDtos.CreateApplicationRequest request) {
-        return applicationService.create(CurrentUser.get(), request.dormitoryId());
+        return applicationService.create(CurrentUser.get(), request);
     }
 
     @GetMapping("/settlement-applications/mine")
