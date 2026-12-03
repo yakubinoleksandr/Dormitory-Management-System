@@ -22,8 +22,8 @@ public class DormitoryService {
     @Transactional
     public InventoryDtos.DormitoryResponse create(InventoryDtos.CreateDormitoryRequest req) {
         Dormitory d = new Dormitory();
-        d.setNameOrNumber(req.nameOrNumber());
-        d.setAddress(req.address());
+        d.setNameOrNumber(req.nameOrNumber().trim());
+        d.setAddress(req.address().trim());
         d.setTotalFloors(req.totalFloors());
         d.setLayoutType(req.layoutType());
         d = dormitories.save(d);

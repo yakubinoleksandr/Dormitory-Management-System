@@ -6,10 +6,14 @@ public final class InventoryDtos {
     private InventoryDtos() { }
 
     public record CreateDormitoryRequest(
-            @NotBlank @Size(max = 100) String nameOrNumber,
-            @Size(max = 255) String address,
-            @NotNull @Min(1) @Max(50) Integer totalFloors,
-            @NotNull LayoutType layoutType) { }
+            @NotBlank(message = "Вкажіть назву або номер гуртожитку")
+            @Size(max = 100, message = "Назва гуртожитку — не довше 100 символів") String nameOrNumber,
+            @NotBlank(message = "Вкажіть адресу гуртожитку")
+            @Size(max = 255, message = "Адреса — не довше 255 символів") String address,
+            @NotNull(message = "Вкажіть кількість поверхів")
+            @Min(value = 1, message = "Кількість поверхів — від 1 до 50")
+            @Max(value = 50, message = "Кількість поверхів — від 1 до 50") Integer totalFloors,
+            @NotNull(message = "Оберіть тип планування") LayoutType layoutType) { }
 
     public record DormitoryResponse(Long id, String nameOrNumber, String address, Integer totalFloors, LayoutType layoutType) { }
 
