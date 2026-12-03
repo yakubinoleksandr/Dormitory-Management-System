@@ -268,6 +268,13 @@ class SettlementFlowIT {
         call(patch("/api/settlements/" + settlement1 + "/move-out"), manager, null, 409);
         assertEquals("FREE", roomOf(room1).get("status").asText());
 
+        // D-12: квитанція за закритим договором і нова заява за наявності активного договору — 409
+        MockMultipartFile late = new MockMultipartFile("receipt", "r.pdf", "application/pdf", "%PDF-1.4 late".getBytes());
+        mvc.perform(multipart("/api/settlements/" + settlement1 + "/payments").file(late)
+                .param("amount", "100.00").param("method", "card").header("Authorization", "Bearer " + res1))
+                .andExpect(status().isConflict());
+        call(post("/api/settlement-applications"), res2, java.util.Map.of("dormitoryId", dormId), 409);
+
         assertTrue(resident2Id > 0);
     }
 
