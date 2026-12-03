@@ -9,11 +9,14 @@ package ua.kpi.dormitory.inventory;
  */
 public record LayoutParams(int floors, int blocksPerFloor, int roomsPerUnit, int capacity) {
     public LayoutParams {
-        if (floors < 1 || roomsPerUnit < 1 || roomsPerUnit > 99) {
-            throw new IllegalArgumentException("floors >= 1, 1 <= roomsPerUnit <= 99");
+        if (floors < 1) {
+            throw new IllegalArgumentException("Кількість поверхів має бути не менше 1");
+        }
+        if (roomsPerUnit < 1 || roomsPerUnit > 99) {
+            throw new IllegalArgumentException("Кількість кімнат на поверсі або в блоці — від 1 до 99");
         }
         if (capacity < 1 || capacity > 4) {
-            throw new IllegalArgumentException("capacity має бути в межах 1..4");
+            throw new IllegalArgumentException("Кількість ліжок у кімнаті — від 1 до 4");
         }
     }
 }

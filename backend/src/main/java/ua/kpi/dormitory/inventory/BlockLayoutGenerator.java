@@ -14,7 +14,7 @@ public class BlockLayoutGenerator implements RoomLayoutGenerator {
     @Override
     public List<RoomSpec> generate(LayoutParams p) {
         if (p.blocksPerFloor() < 1 || p.blocksPerFloor() > 99) {
-            throw new IllegalArgumentException("Для блочного типу 1 <= blocksPerFloor <= 99");
+            throw new IllegalArgumentException("Для блочного гуртожитку вкажіть кількість блоків на поверсі від 1 до 99");
         }
         List<RoomSpec> rooms = new ArrayList<>();
         for (int floor = 1; floor <= p.floors(); floor++) {

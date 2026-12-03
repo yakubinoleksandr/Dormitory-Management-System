@@ -14,10 +14,14 @@ public final class InventoryDtos {
     public record DormitoryResponse(Long id, String nameOrNumber, String address, Integer totalFloors, LayoutType layoutType) { }
 
     public record GenerateRoomsRequest(
-            @Min(1) @Max(50) int floors,
-            @Min(0) @Max(99) int blocksPerFloor,
-            @Min(1) @Max(99) int roomsPerUnit,
-            @Min(1) @Max(4) int capacity) { }
+            @Min(value = 1, message = "Кількість поверхів — від 1 до 50")
+            @Max(value = 50, message = "Кількість поверхів — від 1 до 50") int floors,
+            @Min(value = 0, message = "Кількість блоків на поверсі — від 0 до 99")
+            @Max(value = 99, message = "Кількість блоків на поверсі — від 0 до 99") int blocksPerFloor,
+            @Min(value = 1, message = "Кількість кімнат на поверсі або в блоці — від 1 до 99")
+            @Max(value = 99, message = "Кількість кімнат на поверсі або в блоці — від 1 до 99") int roomsPerUnit,
+            @Min(value = 1, message = "Кількість ліжок у кімнаті — від 1 до 4")
+            @Max(value = 4, message = "Кількість ліжок у кімнаті — від 1 до 4") int capacity) { }
 
     public record RoomResponse(Long id, int floor, String roomNumber, String blockName,
                                int capacity, RoomStatus status, long freeBeds) { }
