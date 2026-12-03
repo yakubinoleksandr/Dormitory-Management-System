@@ -89,6 +89,9 @@ class SettlementFlowIT {
         admin = login("admin", "Admin-pass-123");
         dormId = call(post("/api/dormitories"), admin, java.util.Map.of("nameOrNumber", "ГУР-5", "address", "Київ",
                 "totalFloors", 5, "layoutType", "BLOCK"), 201).get("id").asLong();
+        // D-08: адреса обов'язкова
+        call(post("/api/dormitories"), admin, java.util.Map.of("nameOrNumber", "Без адреси",
+                "totalFloors", 1, "layoutType", "CORRIDOR"), 400);
 
         // 2 поверхи × 1 блок × 2 кімнати, по 2 місця => 4 кімнати
         JsonNode gen = call(post("/api/dormitories/" + dormId + "/rooms/generate"), admin,
@@ -169,7 +172,7 @@ class SettlementFlowIT {
         mvc.perform(get("/api/dormitories")).andExpect(status().isUnauthorized());
         call(get("/api/reports/residents?dormitoryId=" + dormId), res1, null, 403);
         call(get("/api/settlement-applications?dormitoryId=" + dormId), res1, null, 403);
-        call(post("/api/dormitories"), manager, java.util.Map.of("nameOrNumber", "X", "totalFloors", 1, "layoutType", "CORRIDOR"), 403);
+        call(post("/api/dormitories"), manager, java.util.Map.of("nameOrNumber", "X", "address", "Київ", "totalFloors", 1, "layoutType", "CORRIDOR"), 403);
         call(get("/api/search?q=Іван"), res1, null, 403);
         call(get("/api/settlements?dormitoryId=" + dormId), res1, null, 403);
         call(get("/api/dormitories/" + dormId + "/free-beds"), res1, null, 403);
