@@ -30,5 +30,8 @@ public final class InventoryDtos {
     public record RoomResponse(Long id, int floor, String roomNumber, String blockName,
                                int capacity, RoomStatus status, long freeBeds) { }
 
+    /** repair = true — перевести на ремонт, false — повернути в експлуатацію. */
+    public record RoomStatusRequest(@NotNull(message = "Вкажіть, чи переводити кімнату на ремонт") Boolean repair) { }
+
     public record BedResponse(Long id, int bedNumber, boolean occupied) { }
 }

@@ -275,6 +275,17 @@ class SettlementFlowIT {
                 .andExpect(status().isConflict());
         call(post("/api/settlement-applications"), res2, java.util.Map.of("dormitoryId", dormId), 409);
 
+        // D-03: порожню кімнату можна перевести на ремонт і повернути; зайняту — ні
+        String status1 = "/api/dormitories/" + dormId + "/rooms/" + room1 + "/status";
+        assertEquals("REPAIR", call(patch(status1), manager, java.util.Map.of("repair", true), 200).get("status").asText());
+        assertEquals("REPAIR", roomOf(room1).get("status").asText());
+        // 8 місць − 1 зайняте (res2) − 2 місця кімнати на ремонті
+        assertEquals(5, call(get("/api/dormitories/" + dormId + "/free-beds"), manager, null, 200).size());
+        call(patch("/api/dormitories/" + dormId + "/rooms/" + room2 + "/status"), manager, java.util.Map.of("repair", true), 409);
+        call(patch(status1), res2, java.util.Map.of("repair", false), 403);
+        assertEquals("FREE", call(patch(status1), manager, java.util.Map.of("repair", false), 200).get("status").asText());
+        assertEquals(7, call(get("/api/dormitories/" + dormId + "/free-beds"), manager, null, 200).size());
+
         assertTrue(resident2Id > 0);
     }
 
