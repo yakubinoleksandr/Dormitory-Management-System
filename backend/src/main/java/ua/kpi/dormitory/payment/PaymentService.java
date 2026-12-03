@@ -9,6 +9,7 @@ import ua.kpi.dormitory.security.AccessPolicy;
 import ua.kpi.dormitory.security.AuthenticatedUser;
 import ua.kpi.dormitory.settlement.Settlement;
 import ua.kpi.dormitory.settlement.SettlementRepository;
+import ua.kpi.dormitory.settlement.SettlementStatus;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -37,6 +38,10 @@ public class PaymentService {
                 .orElseThrow(() -> ApiException.notFound("Договір не знайдено"));
         if (!settlement.getResidentAccount().getId().equals(resident.id())) {
             throw ApiException.forbidden("Можна подавати квитанції лише за власним договором");
+        }
+        // квитанції приймаються лише за чинним договором; перевірка до збереження файлу (D-12)
+        if (settlement.getStatus() != SettlementStatus.ACTIVE) {
+            throw ApiException.conflict("Договір закрито: квитанції за ним більше не приймаються");
         }
         if (amount == null || amount.signum() <= 0) {
             throw ApiException.badRequest("Сума має бути додатною");
