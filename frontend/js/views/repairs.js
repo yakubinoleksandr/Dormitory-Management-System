@@ -102,9 +102,14 @@ async function renderManager(container) {
           <div class="flex items-center gap-2">
             <span class="font-bold text-slate-800">Заявка #${r.id}</span>
             <span class="bg-slate-100 px-2.5 py-0.5 rounded border border-slate-200 text-xs font-semibold">${CATEGORY_LABEL[r.category]}</span>
-            <span class="text-xs text-slate-500 font-medium">Кімната ID: ${r.roomId}</span>
+            <span class="text-xs text-slate-700 font-medium">
+              <i class="fa-solid fa-door-closed mr-1 text-slate-400"></i>Кімната ${esc(r.roomNumber)}${r.blockName ? ` (блок ${esc(r.blockName)})` : ''}, поверх ${r.floor}
+            </span>
           </div>
           ${getStatusBadge(r.status)}
+        </div>
+        <div class="text-xs text-slate-500">
+          <i class="fa-solid fa-user mr-1"></i>${esc(r.residentFullName ?? '—')} · подано ${new Date(r.createdAt).toLocaleString('uk-UA')}
         </div>
         <p class="text-sm text-slate-700">${esc(r.description)}</p>
         ${r.managerComment ? `<div class="text-xs bg-slate-50 p-2.5 rounded-lg text-slate-600 border border-slate-100"><b>Коментар:</b> ${esc(r.managerComment)}</div>` : ''}

@@ -4,13 +4,19 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ua.kpi.dormitory.account.AccountRepository;
 import ua.kpi.dormitory.common.ApiException;
+import ua.kpi.dormitory.inventory.Room;
 import ua.kpi.dormitory.inventory.RoomRepository;
+import ua.kpi.dormitory.profile.ResidentProfile;
+import ua.kpi.dormitory.profile.ResidentProfileRepository;
 import ua.kpi.dormitory.security.AccessPolicy;
 import ua.kpi.dormitory.security.AuthenticatedUser;
 import ua.kpi.dormitory.settlement.SettlementRepository;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /** FR-13–FR-15: створення заявки, обробка завідуючою, перегляд статусу. */
 @Service
@@ -20,9 +26,11 @@ public class RepairService {
     private final AccountRepository accounts;
     private final SettlementRepository settlements;
     private final AccessPolicy access;
+    private final ResidentProfileRepository profiles;
 
     public RepairService(RepairRequestRepository repairs, RoomRepository rooms, AccountRepository accounts,
-                         SettlementRepository settlements, AccessPolicy access) {
+                         SettlementRepository settlements, AccessPolicy access, ResidentProfileRepository profiles) {
+        this.profiles = profiles;
         this.repairs = repairs;
         this.rooms = rooms;
         this.accounts = accounts;
@@ -43,18 +51,25 @@ public class RepairService {
         r.setStatus(RepairStatus.NEW);
         r.setCreatedAt(LocalDateTime.now());
         r.setUpdatedAt(r.getCreatedAt());
-        return toResponse(repairs.save(r));
+        return toResponse(repairs.save(r), nameOf(resident.id()));
     }
 
     @Transactional(readOnly = true)
     public List<RepairDtos.RepairResponse> mine(AuthenticatedUser resident) {
-        return repairs.findByResidentAccountIdOrderByCreatedAtDesc(resident.id()).stream().map(RepairService::toResponse).toList();
+        String name = nameOf(resident.id());
+        return repairs.findByResidentAccountIdOrderByCreatedAtDesc(resident.id()).stream()
+                .map(r -> toResponse(r, name)).toList();
     }
 
     @Transactional(readOnly = true)
     public List<RepairDtos.RepairResponse> byDormitory(AuthenticatedUser manager, Long dormitoryId) {
         access.requireManagerOf(manager, dormitoryId);
-        return repairs.findByRoomDormitoryIdOrderByCreatedAtDesc(dormitoryId).stream().map(RepairService::toResponse).toList();
+        List<RepairRequest> items = repairs.findByRoomDormitoryIdOrderByCreatedAtDesc(dormitoryId);
+        // ПІБ авторів одним запитом, а не по запиту на кожну заявку
+        Set<Long> authorIds = items.stream().map(r -> r.getResidentAccount().getId()).collect(Collectors.toSet());
+        Map<Long, String> names = profiles.findAllByAccountIdIn(authorIds).stream()
+                .collect(Collectors.toMap(p -> p.getAccount().getId(), ResidentProfile::getFullName, (a, b) -> a));
+        return items.stream().map(r -> toResponse(r, names.get(r.getResidentAccount().getId()))).toList();
     }
 
     @Transactional
@@ -75,11 +90,17 @@ public class RepairService {
             r.setManagerComment(req.managerComment());
         }
         r.setUpdatedAt(LocalDateTime.now());
-        return toResponse(r);
+        return toResponse(r, nameOf(r.getResidentAccount().getId()));
     }
 
-    private static RepairDtos.RepairResponse toResponse(RepairRequest r) {
-        return new RepairDtos.RepairResponse(r.getId(), r.getRoom().getId(), r.getCategory(), r.getDescription(),
+    private String nameOf(Long accountId) {
+        return profiles.findByAccountId(accountId).map(ResidentProfile::getFullName).orElse(null);
+    }
+
+    private static RepairDtos.RepairResponse toResponse(RepairRequest r, String residentFullName) {
+        Room room = r.getRoom();
+        return new RepairDtos.RepairResponse(r.getId(), room.getId(), room.getRoomNumber(), room.getBlockName(),
+                room.getFloor(), residentFullName, r.getCategory(), r.getDescription(),
                 r.getStatus(), r.getManagerComment(), r.getCreatedAt(), r.getUpdatedAt());
     }
 }
