@@ -1615,15 +1615,21 @@
           }
         },
         {
-          "name": "API-044 Мешканець з договором бачить карту свого корпусу (D-05)",
+          "name": "API-044 Мешканець не має доступу до карти корпусу -> 403 (FR-04, D-05 не реалізується)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Без персональних даних\", () => pm.expect(JSON.stringify(pm.response.json())).to.not.include(\"Тестенко\"));",
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "",
+                  "pm.test(\"Тіло помилки: code + message без технічних деталей\", () => {",
+                  "  const e = pm.response.json();",
+                  "  pm.expect(e).to.have.property(\"code\");",
+                  "  pm.expect(e.message).to.be.a(\"string\").and.not.match(/Exception|SQL|null|<=|>=/);",
+                  "});",
+                  "",
                   "pm.test(\"Час відповіді < 300 мс (NFR-02)\", () => pm.expect(pm.response.responseTime).to.be.below(300));"
                 ]
               }
