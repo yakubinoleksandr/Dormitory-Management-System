@@ -1,14 +1,12 @@
 {
   "info": {
-    "_postman_id": "53806d16-275e-5386-976f-af897a06f159",
-    "name": "Dormitory Management System — API (ЛР6)",
-    "description": "Компонентні тести REST API. Запуск: newman run tests/postman/dms-api.postman_collection.json -e tests/postman/local.postman_environment.json --working-dir . (з кореня репозиторію). Колекція створює власні тестові дані з унікальним суфіксом.",
+    "name": "DMS API LR6",
+    "description": "Запуск: newman run tests/postman/dms-api.postman_collection.json -e tests/postman/local.postman_environment.json --working-dir .",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
     {
       "name": "00 Підготовка та автентифікація (FR-19)",
-      "description": "",
       "item": [
         {
           "name": "API-001 Вхід адміністратора",
@@ -48,24 +46,20 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/auth/login",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "login"
-              ]
-            },
+            "url": "{{baseUrl}}/auth/login",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"{{adminUsername}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+              "raw": "{\n  \"username\": \"{{adminUsername}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
         {
-          "name": "API-002 Вхід з неправильним паролем → 401",
+          "name": "API-002 Вхід з неправильним паролем -> 401",
           "event": [
             {
               "listen": "test",
@@ -91,24 +85,20 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/auth/login",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "login"
-              ]
-            },
+            "url": "{{baseUrl}}/auth/login",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"{{adminUsername}}\",\n  \"password\": \"wrong-password\"\n}"
+              "raw": "{\n  \"username\": \"{{adminUsername}}\",\n  \"password\": \"wrong-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
         {
-          "name": "API-003 Запит без токена → 401",
+          "name": "API-003 Запит без токена -> 401",
           "event": [
             {
               "listen": "test",
@@ -125,26 +115,18 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/dormitories",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "dormitories"
-              ]
-            }
+            "url": "{{baseUrl}}/dormitories"
           }
         },
         {
-          "name": "API-004 Запит з підробленим токеном → 401",
+          "name": "API-004 Запит з підробленим токеном -> 401",
           "event": [
             {
               "listen": "prerequest",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.request.headers.upsert({key: \"Authorization\", value: \"Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.forged\"});"
+                  "pm.request.headers.upsert({key: \"Authorization\", value: \"Bearer forged.invalid.token\"});"
                 ]
               }
             },
@@ -163,22 +145,13 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/dormitories",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "dormitories"
-              ]
-            }
+            "url": "{{baseUrl}}/dormitories"
           }
         }
       ]
     },
     {
       "name": "01 Конфігурація адміністратором (FR-01, FR-02, FR-03, FR-20)",
-      "description": "",
       "item": [
         {
           "name": "API-005 Створити блочний гуртожиток",
@@ -209,23 +182,20 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/dormitories",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "dormitories"
-              ]
-            },
+            "url": "{{baseUrl}}/dormitories",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nameOrNumber\": \"Newman-{{sfx}}\",\n  \"address\": \"вул. Тестова, 1\",\n  \"totalFloors\": 5,\n  \"layoutType\": \"BLOCK\"\n}"
+              "raw": "{\n  \"nameOrNumber\": \"Newman-{{sfx}}\",\n  \"address\": \"вул. Тестова, 1\",\n  \"totalFloors\": 5,\n  \"layoutType\": \"BLOCK\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
         {
-          "name": "API-006 Гуртожиток без адреси → 400 (D-08)",
+          "name": "API-006 Гуртожиток без адреси -> 400 (D-08)",
           "event": [
             {
               "listen": "test",
@@ -256,23 +226,20 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/dormitories",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "dormitories"
-              ]
-            },
+            "url": "{{baseUrl}}/dormitories",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nameOrNumber\": \"NoAddr-{{sfx}}\",\n  \"totalFloors\": 1,\n  \"layoutType\": \"CORRIDOR\"\n}"
+              "raw": "{\n  \"nameOrNumber\": \"NoAddr-{{sfx}}\",\n  \"totalFloors\": 1,\n  \"layoutType\": \"CORRIDOR\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
         {
-          "name": "API-007 Генерація 2×2×2, по 2 місця",
+          "name": "API-007 Генерація 2x2x2, по 2 місця",
           "event": [
             {
               "listen": "test",
@@ -297,26 +264,20 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/dormitories/{{dormId}}/rooms/generate",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "dormitories",
-                "{{dormId}}",
-                "rooms",
-                "generate"
-              ]
-            },
+            "url": "{{baseUrl}}/dormitories/{{dormId}}/rooms/generate",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"floors\": 2,\n  \"blocksPerFloor\": 2,\n  \"roomsPerUnit\": 2,\n  \"capacity\": 2\n}"
+              "raw": "{\n  \"floors\": 2,\n  \"blocksPerFloor\": 2,\n  \"roomsPerUnit\": 2,\n  \"capacity\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
         {
-          "name": "API-008 Повторна генерація → 409",
+          "name": "API-008 Повторна генерація -> 409",
           "event": [
             {
               "listen": "test",
@@ -346,21 +307,15 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/dormitories/{{dormId}}/rooms/generate",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "dormitories",
-                "{{dormId}}",
-                "rooms",
-                "generate"
-              ]
-            },
+            "url": "{{baseUrl}}/dormitories/{{dormId}}/rooms/generate",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"floors\": 2,\n  \"blocksPerFloor\": 2,\n  \"roomsPerUnit\": 2,\n  \"capacity\": 2\n}"
+              "raw": "{\n  \"floors\": 2,\n  \"blocksPerFloor\": 2,\n  \"roomsPerUnit\": 2,\n  \"capacity\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
@@ -390,23 +345,20 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/dormitories",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "dormitories"
-              ]
-            },
+            "url": "{{baseUrl}}/dormitories",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nameOrNumber\": \"Newman-B-{{sfx}}\",\n  \"address\": \"вул. Тестова, 2\",\n  \"totalFloors\": 2,\n  \"layoutType\": \"BLOCK\"\n}"
+              "raw": "{\n  \"nameOrNumber\": \"Newman-B-{{sfx}}\",\n  \"address\": \"вул. Тестова, 2\",\n  \"totalFloors\": 2,\n  \"layoutType\": \"BLOCK\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
         {
-          "name": "API-010 Блоків на поверх = 0 → 400 з людським текстом (D-15)",
+          "name": "API-010 Блоків на поверх = 0 -> 400 з людським текстом (D-15)",
           "event": [
             {
               "listen": "test",
@@ -437,26 +389,20 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/dormitories/{{dorm2Id}}/rooms/generate",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "dormitories",
-                "{{dorm2Id}}",
-                "rooms",
-                "generate"
-              ]
-            },
+            "url": "{{baseUrl}}/dormitories/{{dorm2Id}}/rooms/generate",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"floors\": 1,\n  \"blocksPerFloor\": 0,\n  \"roomsPerUnit\": 2,\n  \"capacity\": 2\n}"
+              "raw": "{\n  \"floors\": 1,\n  \"blocksPerFloor\": 0,\n  \"roomsPerUnit\": 2,\n  \"capacity\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
         {
-          "name": "API-011 Ліжок у кімнаті = 5 → 400",
+          "name": "API-011 Ліжок у кімнаті = 5 -> 400",
           "event": [
             {
               "listen": "test",
@@ -486,21 +432,15 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/dormitories/{{dorm2Id}}/rooms/generate",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "dormitories",
-                "{{dorm2Id}}",
-                "rooms",
-                "generate"
-              ]
-            },
+            "url": "{{baseUrl}}/dormitories/{{dorm2Id}}/rooms/generate",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"floors\": 1,\n  \"blocksPerFloor\": 1,\n  \"roomsPerUnit\": 2,\n  \"capacity\": 5\n}"
+              "raw": "{\n  \"floors\": 1,\n  \"blocksPerFloor\": 1,\n  \"roomsPerUnit\": 2,\n  \"capacity\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
@@ -530,23 +470,20 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/accounts",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "accounts"
-              ]
-            },
+            "url": "{{baseUrl}}/accounts",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"mgr{{sfx}}\",\n  \"email\": \"mgr{{sfx}}@test.ua\",\n  \"password\": \"Manager-pass-1\",\n  \"role\": \"ROLE_MANAGER\"\n}"
+              "raw": "{\n  \"username\": \"mgr{{sfx}}\",\n  \"email\": \"mgr{{sfx}}@test.ua\",\n  \"password\": \"Manager-pass-1\",\n  \"role\": \"ROLE_MANAGER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
         {
-          "name": "API-013 Дублікат логіна → 409",
+          "name": "API-013 Дублікат логіна -> 409",
           "event": [
             {
               "listen": "test",
@@ -576,23 +513,20 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/accounts",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "accounts"
-              ]
-            },
+            "url": "{{baseUrl}}/accounts",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"mgr{{sfx}}\",\n  \"email\": \"other{{sfx}}@test.ua\",\n  \"password\": \"Manager-pass-1\",\n  \"role\": \"ROLE_MANAGER\"\n}"
+              "raw": "{\n  \"username\": \"mgr{{sfx}}\",\n  \"email\": \"other{{sfx}}@test.ua\",\n  \"password\": \"Manager-pass-1\",\n  \"role\": \"ROLE_MANAGER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
         {
-          "name": "API-014 Пароль коротший за 8 символів → 400",
+          "name": "API-014 Пароль коротший за 8 символів -> 400",
           "event": [
             {
               "listen": "test",
@@ -622,18 +556,15 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/accounts",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "accounts"
-              ]
-            },
+            "url": "{{baseUrl}}/accounts",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"short{{sfx}}\",\n  \"email\": \"short{{sfx}}@test.ua\",\n  \"password\": \"123\",\n  \"role\": \"ROLE_MANAGER\"\n}"
+              "raw": "{\n  \"username\": \"short{{sfx}}\",\n  \"email\": \"short{{sfx}}@test.ua\",\n  \"password\": \"123\",\n  \"role\": \"ROLE_MANAGER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
@@ -663,18 +594,15 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/accounts",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "accounts"
-              ]
-            },
+            "url": "{{baseUrl}}/accounts",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"res1{{sfx}}\",\n  \"email\": \"res1{{sfx}}@test.ua\",\n  \"password\": \"Resident-pass-1\",\n  \"role\": \"ROLE_RESIDENT\",\n  \"fullName\": \"Тестенко Перший {{sfx}}\",\n  \"course\": 2,\n  \"groupName\": \"ІО-44\",\n  \"phone\": \"+380500000001\",\n  \"benefitsInfo\": \"ВПО\"\n}"
+              "raw": "{\n  \"username\": \"res1{{sfx}}\",\n  \"email\": \"res1{{sfx}}@test.ua\",\n  \"password\": \"Resident-pass-1\",\n  \"role\": \"ROLE_RESIDENT\",\n  \"fullName\": \"Тестенко Перший {{sfx}}\",\n  \"course\": 2,\n  \"groupName\": \"ІО-44\",\n  \"phone\": \"+380500000001\",\n  \"benefitsInfo\": \"ВПО\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
@@ -704,23 +632,20 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/accounts",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "accounts"
-              ]
-            },
+            "url": "{{baseUrl}}/accounts",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"res2{{sfx}}\",\n  \"email\": \"res2{{sfx}}@test.ua\",\n  \"password\": \"Resident-pass-2\",\n  \"role\": \"ROLE_RESIDENT\",\n  \"fullName\": \"Тестенко Другий {{sfx}}\"\n}"
+              "raw": "{\n  \"username\": \"res2{{sfx}}\",\n  \"email\": \"res2{{sfx}}@test.ua\",\n  \"password\": \"Resident-pass-2\",\n  \"role\": \"ROLE_RESIDENT\",\n  \"fullName\": \"Тестенко Другий {{sfx}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
         {
-          "name": "API-017 Мешканець без ПІБ → 400",
+          "name": "API-017 Мешканець без ПІБ -> 400",
           "event": [
             {
               "listen": "test",
@@ -750,18 +675,15 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/accounts",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "accounts"
-              ]
-            },
+            "url": "{{baseUrl}}/accounts",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"nofio{{sfx}}\",\n  \"email\": \"nofio{{sfx}}@test.ua\",\n  \"password\": \"Resident-pass-3\",\n  \"role\": \"ROLE_RESIDENT\"\n}"
+              "raw": "{\n  \"username\": \"nofio{{sfx}}\",\n  \"email\": \"nofio{{sfx}}@test.ua\",\n  \"password\": \"Resident-pass-3\",\n  \"role\": \"ROLE_RESIDENT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
@@ -788,21 +710,7 @@
                 "value": "Bearer {{adminToken}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/accounts?role=ROLE_MANAGER",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "accounts"
-              ],
-              "query": [
-                {
-                  "key": "role",
-                  "value": "ROLE_MANAGER"
-                }
-              ]
-            }
+            "url": "{{baseUrl}}/accounts?role=ROLE_MANAGER"
           }
         },
         {
@@ -830,20 +738,15 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/dormitories/{{dormId}}/managers",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "dormitories",
-                "{{dormId}}",
-                "managers"
-              ]
-            },
+            "url": "{{baseUrl}}/dormitories/{{dormId}}/managers",
             "body": {
               "mode": "raw",
-              "raw": "{\"managerAccountId\": {{managerId}}}"
+              "raw": "{\"managerAccountId\": {{managerId}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
@@ -869,19 +772,15 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/auth/login",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "login"
-              ]
-            },
+            "url": "{{baseUrl}}/auth/login",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"mgr{{sfx}}\",\n  \"password\": \"Manager-pass-1\"\n}"
+              "raw": "{\n  \"username\": \"mgr{{sfx}}\",\n  \"password\": \"Manager-pass-1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
@@ -907,19 +806,15 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/auth/login",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "login"
-              ]
-            },
+            "url": "{{baseUrl}}/auth/login",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"res1{{sfx}}\",\n  \"password\": \"Resident-pass-1\"\n}"
+              "raw": "{\n  \"username\": \"res1{{sfx}}\",\n  \"password\": \"Resident-pass-1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
@@ -945,24 +840,20 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/auth/login",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "login"
-              ]
-            },
+            "url": "{{baseUrl}}/auth/login",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"res2{{sfx}}\",\n  \"password\": \"Resident-pass-2\"\n}"
+              "raw": "{\n  \"username\": \"res2{{sfx}}\",\n  \"password\": \"Resident-pass-2\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
         {
-          "name": "API-023 Завідуюча не може створити гуртожиток → 403",
+          "name": "API-023 Завідуюча не може створити гуртожиток -> 403",
           "event": [
             {
               "listen": "test",
@@ -992,18 +883,15 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/dormitories",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "dormitories"
-              ]
-            },
+            "url": "{{baseUrl}}/dormitories",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nameOrNumber\": \"X\",\n  \"address\": \"Y\",\n  \"totalFloors\": 1,\n  \"layoutType\": \"CORRIDOR\"\n}"
+              "raw": "{\n  \"nameOrNumber\": \"X\",\n  \"address\": \"Y\",\n  \"totalFloors\": 1,\n  \"layoutType\": \"CORRIDOR\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         }
@@ -1011,7 +899,6 @@
     },
     {
       "name": "02 Заяви на поселення (FR-06)",
-      "description": "",
       "item": [
         {
           "name": "API-024 Мешканець 1 подає заяву з курсом і пільгами",
@@ -1041,23 +928,20 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/settlement-applications",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "settlement-applications"
-              ]
-            },
+            "url": "{{baseUrl}}/settlement-applications",
             "body": {
               "mode": "raw",
-              "raw": "{\"dormitoryId\": {{dormId}}, \"course\": 3, \"groupName\": \"ІО-44\", \"benefitsInfo\": \"ВПО\"}"
+              "raw": "{\"dormitoryId\": {{dormId}}, \"course\": 3, \"groupName\": \"ІО-44\", \"benefitsInfo\": \"ВПО\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
         {
-          "name": "API-025 Повторна заява до того самого гуртожитку → 409",
+          "name": "API-025 Повторна заява до того самого гуртожитку -> 409",
           "event": [
             {
               "listen": "test",
@@ -1087,18 +971,15 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/settlement-applications",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "settlement-applications"
-              ]
-            },
+            "url": "{{baseUrl}}/settlement-applications",
             "body": {
               "mode": "raw",
-              "raw": "{\"dormitoryId\": {{dormId}}}"
+              "raw": "{\"dormitoryId\": {{dormId}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
@@ -1128,23 +1009,20 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/settlement-applications",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "settlement-applications"
-              ]
-            },
+            "url": "{{baseUrl}}/settlement-applications",
             "body": {
               "mode": "raw",
-              "raw": "{\"dormitoryId\": {{dormId}}}"
+              "raw": "{\"dormitoryId\": {{dormId}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
         {
-          "name": "API-027 Курс 9 → 400",
+          "name": "API-027 Курс 9 -> 400",
           "event": [
             {
               "listen": "test",
@@ -1174,18 +1052,15 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/settlement-applications",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "settlement-applications"
-              ]
-            },
+            "url": "{{baseUrl}}/settlement-applications",
             "body": {
               "mode": "raw",
-              "raw": "{\"dormitoryId\": {{dorm2Id}}, \"course\": 9}"
+              "raw": "{\"dormitoryId\": {{dorm2Id}}, \"course\": 9}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
@@ -1214,29 +1089,11 @@
                 "value": "Bearer {{managerToken}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/settlement-applications?dormitoryId={{dormId}}&status=PENDING",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "settlement-applications"
-              ],
-              "query": [
-                {
-                  "key": "dormitoryId",
-                  "value": "{{dormId}}"
-                },
-                {
-                  "key": "status",
-                  "value": "PENDING"
-                }
-              ]
-            }
+            "url": "{{baseUrl}}/settlement-applications?dormitoryId={{dormId}}&status=PENDING"
           }
         },
         {
-          "name": "API-029 Мешканець не бачить заяв корпусу → 403",
+          "name": "API-029 Мешканець не бачить заяв корпусу -> 403",
           "event": [
             {
               "listen": "test",
@@ -1264,25 +1121,11 @@
                 "value": "Bearer {{res1Token}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/settlement-applications?dormitoryId={{dormId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "settlement-applications"
-              ],
-              "query": [
-                {
-                  "key": "dormitoryId",
-                  "value": "{{dormId}}"
-                }
-              ]
-            }
+            "url": "{{baseUrl}}/settlement-applications?dormitoryId={{dormId}}"
           }
         },
         {
-          "name": "API-030 Невідомий статус у параметрі → 400 (D-19)",
+          "name": "API-030 Невідомий статус у параметрі -> 400 (D-19)",
           "event": [
             {
               "listen": "test",
@@ -1310,25 +1153,7 @@
                 "value": "Bearer {{managerToken}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/settlement-applications?dormitoryId={{dormId}}&status=FOO",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "settlement-applications"
-              ],
-              "query": [
-                {
-                  "key": "dormitoryId",
-                  "value": "{{dormId}}"
-                },
-                {
-                  "key": "status",
-                  "value": "FOO"
-                }
-              ]
-            }
+            "url": "{{baseUrl}}/settlement-applications?dormitoryId={{dormId}}&status=FOO"
           }
         },
         {
@@ -1354,28 +1179,13 @@
                 "value": "Bearer {{managerToken}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/search?q=Тестенко Перший {{sfx}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "search"
-              ],
-              "query": [
-                {
-                  "key": "q",
-                  "value": "Тестенко Перший {{sfx}}"
-                }
-              ]
-            }
+            "url": "{{baseUrl}}/search?q=Тестенко Перший {{sfx}}"
           }
         }
       ]
     },
     {
       "name": "03 Номерний фонд (FR-04, FR-05)",
-      "description": "",
       "item": [
         {
           "name": "API-032 Карта: 8 вільних кімнат",
@@ -1407,17 +1217,7 @@
                 "value": "Bearer {{managerToken}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/dormitories/{{dormId}}/rooms",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "dormitories",
-                "{{dormId}}",
-                "rooms"
-              ]
-            }
+            "url": "{{baseUrl}}/dormitories/{{dormId}}/rooms"
           }
         },
         {
@@ -1443,23 +1243,7 @@
                 "value": "Bearer {{managerToken}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/dormitories/{{dormId}}/rooms?floor=2",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "dormitories",
-                "{{dormId}}",
-                "rooms"
-              ],
-              "query": [
-                {
-                  "key": "floor",
-                  "value": "2"
-                }
-              ]
-            }
+            "url": "{{baseUrl}}/dormitories/{{dormId}}/rooms?floor=2"
           }
         },
         {
@@ -1488,19 +1272,7 @@
                 "value": "Bearer {{managerToken}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/dormitories/{{dormId}}/rooms/{{room1Id}}/beds",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "dormitories",
-                "{{dormId}}",
-                "rooms",
-                "{{room1Id}}",
-                "beds"
-              ]
-            }
+            "url": "{{baseUrl}}/dormitories/{{dormId}}/rooms/{{room1Id}}/beds"
           }
         },
         {
@@ -1526,23 +1298,11 @@
                 "value": "Bearer {{managerToken}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/dormitories/{{dormId}}/rooms/{{room2Id}}/beds",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "dormitories",
-                "{{dormId}}",
-                "rooms",
-                "{{room2Id}}",
-                "beds"
-              ]
-            }
+            "url": "{{baseUrl}}/dormitories/{{dormId}}/rooms/{{room2Id}}/beds"
           }
         },
         {
-          "name": "API-036 Мешканець без договору не бачить карту → 403",
+          "name": "API-036 Мешканець без договору не бачить карту -> 403",
           "event": [
             {
               "listen": "test",
@@ -1570,27 +1330,16 @@
                 "value": "Bearer {{res1Token}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/dormitories/{{dormId}}/rooms",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "dormitories",
-                "{{dormId}}",
-                "rooms"
-              ]
-            }
+            "url": "{{baseUrl}}/dormitories/{{dormId}}/rooms"
           }
         }
       ]
     },
     {
       "name": "04 Поселення (FR-07)",
-      "description": "",
       "item": [
         {
-          "name": "API-037 Дата з 6-значним роком → 400, а не 500 (D-19)",
+          "name": "API-037 Дата з 6-значним роком -> 400, а не 500 (D-19)",
           "event": [
             {
               "listen": "test",
@@ -1621,23 +1370,20 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/settlements",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "settlements"
-              ]
-            },
+            "url": "{{baseUrl}}/settlements",
             "body": {
               "mode": "raw",
-              "raw": "{\"applicationId\": {{app1Id}}, \"bedId\": {{bed1Id}}, \"contractNumber\": \"N-{{sfx}}-1\", \"startDate\": \"111111-12-01\", \"endDate\": \"275760-02-01\"}"
+              "raw": "{\"applicationId\": {{app1Id}}, \"bedId\": {{bed1Id}}, \"contractNumber\": \"N-{{sfx}}-1\", \"startDate\": \"111111-12-01\", \"endDate\": \"275760-02-01\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
         {
-          "name": "API-038 Кінець раніше початку → 400",
+          "name": "API-038 Кінець раніше початку -> 400",
           "event": [
             {
               "listen": "test",
@@ -1667,18 +1413,15 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/settlements",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "settlements"
-              ]
-            },
+            "url": "{{baseUrl}}/settlements",
             "body": {
               "mode": "raw",
-              "raw": "{\"applicationId\": {{app1Id}}, \"bedId\": {{bed1Id}}, \"contractNumber\": \"N-{{sfx}}-1\", \"startDate\": \"2027-06-30\", \"endDate\": \"2026-09-01\"}"
+              "raw": "{\"applicationId\": {{app1Id}}, \"bedId\": {{bed1Id}}, \"contractNumber\": \"N-{{sfx}}-1\", \"startDate\": \"2027-06-30\", \"endDate\": \"2026-09-01\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
@@ -1711,23 +1454,20 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/settlements",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "settlements"
-              ]
-            },
+            "url": "{{baseUrl}}/settlements",
             "body": {
               "mode": "raw",
-              "raw": "{\"applicationId\": {{app1Id}}, \"bedId\": {{bed1Id}}, \"contractNumber\": \"N-{{sfx}}-1\", \"startDate\": \"2026-09-01\", \"endDate\": \"2027-06-30\"}"
+              "raw": "{\"applicationId\": {{app1Id}}, \"bedId\": {{bed1Id}}, \"contractNumber\": \"N-{{sfx}}-1\", \"startDate\": \"2026-09-01\", \"endDate\": \"2027-06-30\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
         {
-          "name": "API-040 Те саме ліжко для заяви 2 → 409",
+          "name": "API-040 Те саме ліжко для заяви 2 -> 409",
           "event": [
             {
               "listen": "test",
@@ -1757,23 +1497,20 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/settlements",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "settlements"
-              ]
-            },
+            "url": "{{baseUrl}}/settlements",
             "body": {
               "mode": "raw",
-              "raw": "{\"applicationId\": {{app2Id}}, \"bedId\": {{bed1Id}}, \"contractNumber\": \"N-{{sfx}}-2\", \"startDate\": \"2026-09-01\", \"endDate\": \"2027-06-30\"}"
+              "raw": "{\"applicationId\": {{app2Id}}, \"bedId\": {{bed1Id}}, \"contractNumber\": \"N-{{sfx}}-2\", \"startDate\": \"2026-09-01\", \"endDate\": \"2027-06-30\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
         {
-          "name": "API-041 Повторне використання заяви 1 → 409",
+          "name": "API-041 Повторне використання заяви 1 -> 409",
           "event": [
             {
               "listen": "test",
@@ -1803,18 +1540,15 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/settlements",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "settlements"
-              ]
-            },
+            "url": "{{baseUrl}}/settlements",
             "body": {
               "mode": "raw",
-              "raw": "{\"applicationId\": {{app1Id}}, \"bedId\": {{bed2Id}}, \"contractNumber\": \"N-{{sfx}}-9\", \"startDate\": \"2026-09-01\", \"endDate\": \"2027-06-30\"}"
+              "raw": "{\"applicationId\": {{app1Id}}, \"bedId\": {{bed2Id}}, \"contractNumber\": \"N-{{sfx}}-9\", \"startDate\": \"2026-09-01\", \"endDate\": \"2027-06-30\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
@@ -1844,18 +1578,15 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/settlements",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "settlements"
-              ]
-            },
+            "url": "{{baseUrl}}/settlements",
             "body": {
               "mode": "raw",
-              "raw": "{\"applicationId\": {{app2Id}}, \"bedId\": {{bed2Id}}, \"contractNumber\": \"N-{{sfx}}-2\", \"startDate\": \"2026-09-01\", \"endDate\": \"2027-06-30\"}"
+              "raw": "{\"applicationId\": {{app2Id}}, \"bedId\": {{bed2Id}}, \"contractNumber\": \"N-{{sfx}}-2\", \"startDate\": \"2026-09-01\", \"endDate\": \"2027-06-30\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
@@ -1884,17 +1615,7 @@
                 "value": "Bearer {{managerToken}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/dormitories/{{dormId}}/rooms",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "dormitories",
-                "{{dormId}}",
-                "rooms"
-              ]
-            }
+            "url": "{{baseUrl}}/dormitories/{{dormId}}/rooms"
           }
         },
         {
@@ -1920,21 +1641,11 @@
                 "value": "Bearer {{res1Token}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/dormitories/{{dormId}}/rooms",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "dormitories",
-                "{{dormId}}",
-                "rooms"
-              ]
-            }
+            "url": "{{baseUrl}}/dormitories/{{dormId}}/rooms"
           }
         },
         {
-          "name": "API-045 Мешканець не бачить чужий корпус → 403",
+          "name": "API-045 Мешканець не бачить чужий корпус -> 403",
           "event": [
             {
               "listen": "test",
@@ -1962,17 +1673,7 @@
                 "value": "Bearer {{res1Token}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/dormitories/{{dorm2Id}}/rooms",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "dormitories",
-                "{{dorm2Id}}",
-                "rooms"
-              ]
-            }
+            "url": "{{baseUrl}}/dormitories/{{dorm2Id}}/rooms"
           }
         },
         {
@@ -2004,20 +1705,11 @@
                 "value": "Bearer {{res1Token}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/me/cabinet",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "me",
-                "cabinet"
-              ]
-            }
+            "url": "{{baseUrl}}/me/cabinet"
           }
         },
         {
-          "name": "API-047 Заява за наявності активного договору → 409 (D-12)",
+          "name": "API-047 Заява за наявності активного договору -> 409 (D-12)",
           "event": [
             {
               "listen": "test",
@@ -2047,26 +1739,22 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/settlement-applications",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "settlement-applications"
-              ]
-            },
+            "url": "{{baseUrl}}/settlement-applications",
             "body": {
               "mode": "raw",
-              "raw": "{\"dormitoryId\": {{dorm2Id}}}"
+              "raw": "{\"dormitoryId\": {{dorm2Id}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         }
       ]
     },
     {
-      "name": "05 Ремонтні заявки (FR-13 – FR-15)",
-      "description": "",
+      "name": "05 Ремонтні заявки (FR-13 - FR-15)",
       "item": [
         {
           "name": "API-048 Заявка на власну кімнату",
@@ -2097,23 +1785,20 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/repair-requests",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "repair-requests"
-              ]
-            },
+            "url": "{{baseUrl}}/repair-requests",
             "body": {
               "mode": "raw",
-              "raw": "{\"roomId\": {{room1Id}}, \"category\": \"PLUMBING\", \"description\": \"Тече кран\"}"
+              "raw": "{\"roomId\": {{room1Id}}, \"category\": \"PLUMBING\", \"description\": \"Тече кран\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
         {
-          "name": "API-049 Заявка на чужу кімнату → 403",
+          "name": "API-049 Заявка на чужу кімнату -> 403",
           "event": [
             {
               "listen": "test",
@@ -2143,23 +1828,20 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/repair-requests",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "repair-requests"
-              ]
-            },
+            "url": "{{baseUrl}}/repair-requests",
             "body": {
               "mode": "raw",
-              "raw": "{\"roomId\": {{room2Id}}, \"category\": \"PLUMBING\", \"description\": \"Не моя кімната\"}"
+              "raw": "{\"roomId\": {{room2Id}}, \"category\": \"PLUMBING\", \"description\": \"Не моя кімната\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
         {
-          "name": "API-050 Невідома категорія → 400 (D-19)",
+          "name": "API-050 Невідома категорія -> 400 (D-19)",
           "event": [
             {
               "listen": "test",
@@ -2189,23 +1871,20 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/repair-requests",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "repair-requests"
-              ]
-            },
+            "url": "{{baseUrl}}/repair-requests",
             "body": {
               "mode": "raw",
-              "raw": "{\"roomId\": {{room1Id}}, \"category\": \"GAS\", \"description\": \"x\"}"
+              "raw": "{\"roomId\": {{room1Id}}, \"category\": \"GAS\", \"description\": \"x\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
         {
-          "name": "API-051 NEW → COMPLETED заборонено → 409",
+          "name": "API-051 NEW -> COMPLETED заборонено -> 409",
           "event": [
             {
               "listen": "test",
@@ -2235,25 +1914,20 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/repair-requests/{{repairId}}/status",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "repair-requests",
-                "{{repairId}}",
-                "status"
-              ]
-            },
+            "url": "{{baseUrl}}/repair-requests/{{repairId}}/status",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"status\": \"COMPLETED\"\n}"
+              "raw": "{\n  \"status\": \"COMPLETED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
         {
-          "name": "API-052 Відхилення без коментаря → 400",
+          "name": "API-052 Відхилення без коментаря -> 400",
           "event": [
             {
               "listen": "test",
@@ -2283,25 +1957,20 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/repair-requests/{{repairId}}/status",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "repair-requests",
-                "{{repairId}}",
-                "status"
-              ]
-            },
+            "url": "{{baseUrl}}/repair-requests/{{repairId}}/status",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"status\": \"REJECTED\"\n}"
+              "raw": "{\n  \"status\": \"REJECTED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
         {
-          "name": "API-053 NEW → IN_PROGRESS",
+          "name": "API-053 NEW -> IN_PROGRESS",
           "event": [
             {
               "listen": "test",
@@ -2325,25 +1994,20 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/repair-requests/{{repairId}}/status",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "repair-requests",
-                "{{repairId}}",
-                "status"
-              ]
-            },
+            "url": "{{baseUrl}}/repair-requests/{{repairId}}/status",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"status\": \"IN_PROGRESS\",\n  \"managerComment\": \"Майстер: Петренко\"\n}"
+              "raw": "{\n  \"status\": \"IN_PROGRESS\",\n  \"managerComment\": \"Майстер: Петренко\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
         {
-          "name": "API-054 IN_PROGRESS → COMPLETED",
+          "name": "API-054 IN_PROGRESS -> COMPLETED",
           "event": [
             {
               "listen": "test",
@@ -2367,25 +2031,20 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/repair-requests/{{repairId}}/status",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "repair-requests",
-                "{{repairId}}",
-                "status"
-              ]
-            },
+            "url": "{{baseUrl}}/repair-requests/{{repairId}}/status",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"status\": \"COMPLETED\"\n}"
+              "raw": "{\n  \"status\": \"COMPLETED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
         {
-          "name": "API-055 COMPLETED → NEW заборонено → 409",
+          "name": "API-055 COMPLETED -> NEW заборонено -> 409",
           "event": [
             {
               "listen": "test",
@@ -2415,20 +2074,15 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/repair-requests/{{repairId}}/status",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "repair-requests",
-                "{{repairId}}",
-                "status"
-              ]
-            },
+            "url": "{{baseUrl}}/repair-requests/{{repairId}}/status",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"status\": \"NEW\"\n}"
+              "raw": "{\n  \"status\": \"NEW\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
@@ -2455,16 +2109,7 @@
                 "value": "Bearer {{res1Token}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/repair-requests/mine",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "repair-requests",
-                "mine"
-              ]
-            }
+            "url": "{{baseUrl}}/repair-requests/mine"
           }
         },
         {
@@ -2490,28 +2135,13 @@
                 "value": "Bearer {{managerToken}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/repair-requests?dormitoryId={{dormId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "repair-requests"
-              ],
-              "query": [
-                {
-                  "key": "dormitoryId",
-                  "value": "{{dormId}}"
-                }
-              ]
-            }
+            "url": "{{baseUrl}}/repair-requests?dormitoryId={{dormId}}"
           }
         }
       ]
     },
     {
       "name": "06 Квитанції (FR-16)",
-      "description": "",
       "item": [
         {
           "name": "API-058 Квитанція PDF",
@@ -2537,17 +2167,7 @@
                 "value": "Bearer {{res2Token}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/settlements/{{settlement2Id}}/payments",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "settlements",
-                "{{settlement2Id}}",
-                "payments"
-              ]
-            },
+            "url": "{{baseUrl}}/settlements/{{settlement2Id}}/payments",
             "body": {
               "mode": "formdata",
               "formdata": [
@@ -2564,15 +2184,14 @@
                 {
                   "key": "receipt",
                   "type": "file",
-                  "src": "tests/postman/fixtures/receipt.pdf",
-                  "contentType": "application/pdf"
+                  "src": "tests/postman/fixtures/receipt.pdf"
                 }
               ]
             }
           }
         },
         {
-          "name": "API-059 HTML під виглядом PDF → 400 (NFR-04)",
+          "name": "API-059 HTML під виглядом PDF -> 400 (NFR-04)",
           "event": [
             {
               "listen": "test",
@@ -2598,17 +2217,7 @@
                 "value": "Bearer {{res2Token}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/settlements/{{settlement2Id}}/payments",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "settlements",
-                "{{settlement2Id}}",
-                "payments"
-              ]
-            },
+            "url": "{{baseUrl}}/settlements/{{settlement2Id}}/payments",
             "body": {
               "mode": "formdata",
               "formdata": [
@@ -2620,15 +2229,14 @@
                 {
                   "key": "receipt",
                   "type": "file",
-                  "src": "tests/postman/fixtures/fake.pdf",
-                  "contentType": "application/pdf"
+                  "src": "tests/postman/fixtures/fake.pdf"
                 }
               ]
             }
           }
         },
         {
-          "name": "API-060 Квитанція за чужим договором → 403",
+          "name": "API-060 Квитанція за чужим договором -> 403",
           "event": [
             {
               "listen": "test",
@@ -2654,17 +2262,7 @@
                 "value": "Bearer {{res1Token}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/settlements/{{settlement2Id}}/payments",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "settlements",
-                "{{settlement2Id}}",
-                "payments"
-              ]
-            },
+            "url": "{{baseUrl}}/settlements/{{settlement2Id}}/payments",
             "body": {
               "mode": "formdata",
               "formdata": [
@@ -2676,15 +2274,14 @@
                 {
                   "key": "receipt",
                   "type": "file",
-                  "src": "tests/postman/fixtures/receipt.pdf",
-                  "contentType": "application/pdf"
+                  "src": "tests/postman/fixtures/receipt.pdf"
                 }
               ]
             }
           }
         },
         {
-          "name": "API-061 Від'ємна сума → 400",
+          "name": "API-061 Від'ємна сума -> 400",
           "event": [
             {
               "listen": "test",
@@ -2710,17 +2307,7 @@
                 "value": "Bearer {{res2Token}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/settlements/{{settlement2Id}}/payments",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "settlements",
-                "{{settlement2Id}}",
-                "payments"
-              ]
-            },
+            "url": "{{baseUrl}}/settlements/{{settlement2Id}}/payments",
             "body": {
               "mode": "formdata",
               "formdata": [
@@ -2732,15 +2319,14 @@
                 {
                   "key": "receipt",
                   "type": "file",
-                  "src": "tests/postman/fixtures/receipt.pdf",
-                  "contentType": "application/pdf"
+                  "src": "tests/postman/fixtures/receipt.pdf"
                 }
               ]
             }
           }
         },
         {
-          "name": "API-062 Мешканець 1 не бачить квитанцію мешканця 2 → 403",
+          "name": "API-062 Мешканець 1 не бачить квитанцію мешканця 2 -> 403",
           "event": [
             {
               "listen": "test",
@@ -2766,17 +2352,7 @@
                 "value": "Bearer {{res1Token}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/payments/{{paymentId}}/receipt",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "payments",
-                "{{paymentId}}",
-                "receipt"
-              ]
-            }
+            "url": "{{baseUrl}}/payments/{{paymentId}}/receipt"
           }
         },
         {
@@ -2801,17 +2377,7 @@
                 "value": "Bearer {{managerToken}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/payments/{{paymentId}}/receipt",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "payments",
-                "{{paymentId}}",
-                "receipt"
-              ]
-            }
+            "url": "{{baseUrl}}/payments/{{paymentId}}/receipt"
           }
         },
         {
@@ -2839,25 +2405,20 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/payments/{{paymentId}}/status",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "payments",
-                "{{paymentId}}",
-                "status"
-              ]
-            },
+            "url": "{{baseUrl}}/payments/{{paymentId}}/status",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"status\": \"VERIFIED\"\n}"
+              "raw": "{\n  \"status\": \"VERIFIED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
         {
-          "name": "API-065 Повторна перевірка → 409",
+          "name": "API-065 Повторна перевірка -> 409",
           "event": [
             {
               "listen": "test",
@@ -2887,20 +2448,15 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/payments/{{paymentId}}/status",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "payments",
-                "{{paymentId}}",
-                "status"
-              ]
-            },
+            "url": "{{baseUrl}}/payments/{{paymentId}}/status",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"status\": \"REJECTED\"\n}"
+              "raw": "{\n  \"status\": \"REJECTED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
@@ -2927,23 +2483,13 @@
                 "value": "Bearer {{res2Token}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/me/cabinet",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "me",
-                "cabinet"
-              ]
-            }
+            "url": "{{baseUrl}}/me/cabinet"
           }
         }
       ]
     },
     {
       "name": "07 Пошук і профіль (FR-09, FR-17)",
-      "description": "",
       "item": [
         {
           "name": "API-067 Пошук за номером договору",
@@ -2968,25 +2514,11 @@
                 "value": "Bearer {{managerToken}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/search?q=N-{{sfx}}-1",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "search"
-              ],
-              "query": [
-                {
-                  "key": "q",
-                  "value": "N-{{sfx}}-1"
-                }
-              ]
-            }
+            "url": "{{baseUrl}}/search?q=N-{{sfx}}-1"
           }
         },
         {
-          "name": "API-068 Запит з 1 символу → 400",
+          "name": "API-068 Запит з 1 символу -> 400",
           "event": [
             {
               "listen": "test",
@@ -3014,25 +2546,11 @@
                 "value": "Bearer {{managerToken}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/search?q=a",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "search"
-              ],
-              "query": [
-                {
-                  "key": "q",
-                  "value": "a"
-                }
-              ]
-            }
+            "url": "{{baseUrl}}/search?q=a"
           }
         },
         {
-          "name": "API-069 Мешканцю пошук недоступний → 403",
+          "name": "API-069 Мешканцю пошук недоступний -> 403",
           "event": [
             {
               "listen": "test",
@@ -3060,21 +2578,7 @@
                 "value": "Bearer {{res1Token}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/search?q=Тестенко",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "search"
-              ],
-              "query": [
-                {
-                  "key": "q",
-                  "value": "Тестенко"
-                }
-              ]
-            }
+            "url": "{{baseUrl}}/search?q=Тестенко"
           }
         },
         {
@@ -3100,17 +2604,7 @@
                 "value": "Bearer {{managerToken}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/residents/{{res1Id}}/profile",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "residents",
-                "{{res1Id}}",
-                "profile"
-              ]
-            }
+            "url": "{{baseUrl}}/residents/{{res1Id}}/profile"
           }
         },
         {
@@ -3139,20 +2633,15 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/residents/{{res1Id}}/profile",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "residents",
-                "{{res1Id}}",
-                "profile"
-              ]
-            },
+            "url": "{{baseUrl}}/residents/{{res1Id}}/profile",
             "body": {
               "mode": "raw",
-              "raw": "{\"fullName\": \"Тестенко Перший Змінений {{sfx}}\", \"course\": 3, \"groupName\": \"ІО-44\", \"phone\": \"+380500000001\"}"
+              "raw": "{\"fullName\": \"Тестенко Перший Змінений {{sfx}}\", \"course\": 3, \"groupName\": \"ІО-44\", \"phone\": \"+380500000001\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
@@ -3182,20 +2671,15 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/residents/{{res1Id}}/profile",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "residents",
-                "{{res1Id}}",
-                "profile"
-              ]
-            },
+            "url": "{{baseUrl}}/residents/{{res1Id}}/profile",
             "body": {
               "mode": "raw",
-              "raw": "{\"fullName\": \"Тестенко Перший Змінений {{sfx}}\", \"course\": 3, \"groupName\": \"ІО-44\", \"benefitsInfo\": \"\"}"
+              "raw": "{\"fullName\": \"Тестенко Перший Змінений {{sfx}}\", \"course\": 3, \"groupName\": \"ІО-44\", \"benefitsInfo\": \"\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         }
@@ -3203,7 +2687,6 @@
     },
     {
       "name": "08 Переселення, терміни, виселення (FR-08, FR-09)",
-      "description": "",
       "item": [
         {
           "name": "API-073 Переселити мешканця 2 у кімнату 2",
@@ -3230,25 +2713,20 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/settlements/{{settlement2Id}}/bed",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "settlements",
-                "{{settlement2Id}}",
-                "bed"
-              ]
-            },
+            "url": "{{baseUrl}}/settlements/{{settlement2Id}}/bed",
             "body": {
               "mode": "raw",
-              "raw": "{\"bedId\": {{bed3Id}}}"
+              "raw": "{\"bedId\": {{bed3Id}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
         {
-          "name": "API-074 Переселення на зайняте ліжко → 409",
+          "name": "API-074 Переселення на зайняте ліжко -> 409",
           "event": [
             {
               "listen": "test",
@@ -3278,20 +2756,15 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/settlements/{{settlement2Id}}/bed",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "settlements",
-                "{{settlement2Id}}",
-                "bed"
-              ]
-            },
+            "url": "{{baseUrl}}/settlements/{{settlement2Id}}/bed",
             "body": {
               "mode": "raw",
-              "raw": "{\"bedId\": {{bed1Id}}}"
+              "raw": "{\"bedId\": {{bed1Id}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
@@ -3321,19 +2794,15 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/settlements/{{settlement2Id}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "settlements",
-                "{{settlement2Id}}"
-              ]
-            },
+            "url": "{{baseUrl}}/settlements/{{settlement2Id}}",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"startDate\": \"2026-09-01\",\n  \"endDate\": \"2027-08-31\"\n}"
+              "raw": "{\n  \"startDate\": \"2026-09-01\",\n  \"endDate\": \"2027-08-31\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
@@ -3359,21 +2828,11 @@
                 "value": "Bearer {{managerToken}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/settlements/{{settlement1Id}}/move-out",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "settlements",
-                "{{settlement1Id}}",
-                "move-out"
-              ]
-            }
+            "url": "{{baseUrl}}/settlements/{{settlement1Id}}/move-out"
           }
         },
         {
-          "name": "API-077 Повторне виселення → 409",
+          "name": "API-077 Повторне виселення -> 409",
           "event": [
             {
               "listen": "test",
@@ -3399,21 +2858,11 @@
                 "value": "Bearer {{managerToken}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/settlements/{{settlement1Id}}/move-out",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "settlements",
-                "{{settlement1Id}}",
-                "move-out"
-              ]
-            }
+            "url": "{{baseUrl}}/settlements/{{settlement1Id}}/move-out"
           }
         },
         {
-          "name": "API-078 Терміни закритого договору → 409 (D-09)",
+          "name": "API-078 Терміни закритого договору -> 409 (D-09)",
           "event": [
             {
               "listen": "test",
@@ -3443,24 +2892,20 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/settlements/{{settlement1Id}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "settlements",
-                "{{settlement1Id}}"
-              ]
-            },
+            "url": "{{baseUrl}}/settlements/{{settlement1Id}}",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"startDate\": \"2026-09-01\",\n  \"endDate\": \"2027-08-31\"\n}"
+              "raw": "{\n  \"startDate\": \"2026-09-01\",\n  \"endDate\": \"2027-08-31\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
         {
-          "name": "API-079 Квитанція за закритим договором → 409 (D-12)",
+          "name": "API-079 Квитанція за закритим договором -> 409 (D-12)",
           "event": [
             {
               "listen": "test",
@@ -3486,17 +2931,7 @@
                 "value": "Bearer {{res1Token}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/settlements/{{settlement1Id}}/payments",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "settlements",
-                "{{settlement1Id}}",
-                "payments"
-              ]
-            },
+            "url": "{{baseUrl}}/settlements/{{settlement1Id}}/payments",
             "body": {
               "mode": "formdata",
               "formdata": [
@@ -3508,8 +2943,7 @@
                 {
                   "key": "receipt",
                   "type": "file",
-                  "src": "tests/postman/fixtures/receipt.pdf",
-                  "contentType": "application/pdf"
+                  "src": "tests/postman/fixtures/receipt.pdf"
                 }
               ]
             }
@@ -3540,27 +2974,16 @@
                 "value": "Bearer {{managerToken}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/dormitories/{{dormId}}/rooms",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "dormitories",
-                "{{dormId}}",
-                "rooms"
-              ]
-            }
+            "url": "{{baseUrl}}/dormitories/{{dormId}}/rooms"
           }
         }
       ]
     },
     {
       "name": "09 Ремонт кімнати (FR-05, D-03)",
-      "description": "",
       "item": [
         {
-          "name": "API-081 Порожня кімната → на ремонт",
+          "name": "API-081 Порожня кімната -> на ремонт",
           "event": [
             {
               "listen": "test",
@@ -3585,22 +3008,15 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/dormitories/{{dormId}}/rooms/{{room1Id}}/status",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "dormitories",
-                "{{dormId}}",
-                "rooms",
-                "{{room1Id}}",
-                "status"
-              ]
-            },
+            "url": "{{baseUrl}}/dormitories/{{dormId}}/rooms/{{room1Id}}/status",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"repair\": true\n}"
+              "raw": "{\n  \"repair\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
@@ -3627,21 +3043,11 @@
                 "value": "Bearer {{managerToken}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/dormitories/{{dormId}}/free-beds",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "dormitories",
-                "{{dormId}}",
-                "free-beds"
-              ]
-            }
+            "url": "{{baseUrl}}/dormitories/{{dormId}}/free-beds"
           }
         },
         {
-          "name": "API-083 Зайнята кімната на ремонт → 409",
+          "name": "API-083 Зайнята кімната на ремонт -> 409",
           "event": [
             {
               "listen": "test",
@@ -3671,22 +3077,15 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/dormitories/{{dormId}}/rooms/{{room2Id}}/status",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "dormitories",
-                "{{dormId}}",
-                "rooms",
-                "{{room2Id}}",
-                "status"
-              ]
-            },
+            "url": "{{baseUrl}}/dormitories/{{dormId}}/rooms/{{room2Id}}/status",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"repair\": true\n}"
+              "raw": "{\n  \"repair\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
@@ -3716,22 +3115,15 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/dormitories/{{dormId}}/rooms/{{room1Id}}/status",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "dormitories",
-                "{{dormId}}",
-                "rooms",
-                "{{room1Id}}",
-                "status"
-              ]
-            },
+            "url": "{{baseUrl}}/dormitories/{{dormId}}/rooms/{{room1Id}}/status",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"repair\": false\n}"
+              "raw": "{\n  \"repair\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         }
@@ -3739,7 +3131,6 @@
     },
     {
       "name": "10 Звіти (FR-18)",
-      "description": "",
       "item": [
         {
           "name": "API-085 Список проживаючих (JSON)",
@@ -3764,22 +3155,7 @@
                 "value": "Bearer {{managerToken}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/reports/residents?dormitoryId={{dormId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "reports",
-                "residents"
-              ],
-              "query": [
-                {
-                  "key": "dormitoryId",
-                  "value": "{{dormId}}"
-                }
-              ]
-            }
+            "url": "{{baseUrl}}/reports/residents?dormitoryId={{dormId}}"
           }
         },
         {
@@ -3808,27 +3184,7 @@
                 "value": "Bearer {{managerToken}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/reports/residents/export?dormitoryId={{dormId}}&format=xlsx",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "reports",
-                "residents",
-                "export"
-              ],
-              "query": [
-                {
-                  "key": "dormitoryId",
-                  "value": "{{dormId}}"
-                },
-                {
-                  "key": "format",
-                  "value": "xlsx"
-                }
-              ]
-            }
+            "url": "{{baseUrl}}/reports/residents/export?dormitoryId={{dormId}}&format=xlsx"
           }
         },
         {
@@ -3853,31 +3209,11 @@
                 "value": "Bearer {{managerToken}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/reports/free-beds/export?dormitoryId={{dormId}}&format=pdf",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "reports",
-                "free-beds",
-                "export"
-              ],
-              "query": [
-                {
-                  "key": "dormitoryId",
-                  "value": "{{dormId}}"
-                },
-                {
-                  "key": "format",
-                  "value": "pdf"
-                }
-              ]
-            }
+            "url": "{{baseUrl}}/reports/free-beds/export?dormitoryId={{dormId}}&format=pdf"
           }
         },
         {
-          "name": "API-088 Невідомий тип звіту → 400",
+          "name": "API-088 Невідомий тип звіту -> 400",
           "event": [
             {
               "listen": "test",
@@ -3903,31 +3239,11 @@
                 "value": "Bearer {{managerToken}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/reports/debtors/export?dormitoryId={{dormId}}&format=pdf",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "reports",
-                "debtors",
-                "export"
-              ],
-              "query": [
-                {
-                  "key": "dormitoryId",
-                  "value": "{{dormId}}"
-                },
-                {
-                  "key": "format",
-                  "value": "pdf"
-                }
-              ]
-            }
+            "url": "{{baseUrl}}/reports/debtors/export?dormitoryId={{dormId}}&format=pdf"
           }
         },
         {
-          "name": "API-089 Мешканцю звіти недоступні → 403",
+          "name": "API-089 Мешканцю звіти недоступні -> 403",
           "event": [
             {
               "listen": "test",
@@ -3955,29 +3271,13 @@
                 "value": "Bearer {{res2Token}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/reports/residents?dormitoryId={{dormId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "reports",
-                "residents"
-              ],
-              "query": [
-                {
-                  "key": "dormitoryId",
-                  "value": "{{dormId}}"
-                }
-              ]
-            }
+            "url": "{{baseUrl}}/reports/residents?dormitoryId={{dormId}}"
           }
         }
       ]
     },
     {
       "name": "11 Оголошення (FR-11, FR-12)",
-      "description": "",
       "item": [
         {
           "name": "API-090 Завідуюча публікує оголошення",
@@ -4004,18 +3304,15 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/announcements",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "announcements"
-              ]
-            },
+            "url": "{{baseUrl}}/announcements",
             "body": {
               "mode": "raw",
-              "raw": "{\"dormitoryId\": {{dormId}}, \"title\": \"Відключення води {{sfx}}\", \"content\": \"У п'ятницю з 10:00 до 14:00\"}"
+              "raw": "{\"dormitoryId\": {{dormId}}, \"title\": \"Відключення води {{sfx}}\", \"content\": \"У п'ятницю з 10:00 до 14:00\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
@@ -4042,25 +3339,11 @@
                 "value": "Bearer {{res2Token}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/announcements?dormitoryId={{dormId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "announcements"
-              ],
-              "query": [
-                {
-                  "key": "dormitoryId",
-                  "value": "{{dormId}}"
-                }
-              ]
-            }
+            "url": "{{baseUrl}}/announcements?dormitoryId={{dormId}}"
           }
         },
         {
-          "name": "API-092 Мешканець не публікує → 403",
+          "name": "API-092 Мешканець не публікує -> 403",
           "event": [
             {
               "listen": "test",
@@ -4090,18 +3373,15 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/announcements",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "announcements"
-              ]
-            },
+            "url": "{{baseUrl}}/announcements",
             "body": {
               "mode": "raw",
-              "raw": "{\"dormitoryId\": {{dormId}}, \"title\": \"x\", \"content\": \"y\"}"
+              "raw": "{\"dormitoryId\": {{dormId}}, \"title\": \"x\", \"content\": \"y\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         }
@@ -4109,7 +3389,6 @@
     },
     {
       "name": "12 Вихід (FR-19)",
-      "description": "",
       "item": [
         {
           "name": "API-093 Вихід мешканця 2",
@@ -4132,20 +3411,11 @@
                 "value": "Bearer {{res2Token}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/auth/logout",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "logout"
-              ]
-            }
+            "url": "{{baseUrl}}/auth/logout"
           }
         },
         {
-          "name": "API-094 Старий токен після виходу → 401",
+          "name": "API-094 Старий токен після виходу -> 401",
           "event": [
             {
               "listen": "test",
@@ -4167,16 +3437,7 @@
                 "value": "Bearer {{res2Token}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/me/cabinet",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "me",
-                "cabinet"
-              ]
-            }
+            "url": "{{baseUrl}}/me/cabinet"
           }
         }
       ]
