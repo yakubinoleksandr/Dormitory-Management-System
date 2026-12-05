@@ -48,15 +48,16 @@ def test_ui_004_manager_menu(driver):
     assert "Конфігурація" not in items
 
 
-def test_ui_005_resident_menu_and_map(driver):
-    """FR-04 (D-05): мешканець бачить «Номерний фонд» свого гуртожитку з позначкою власної кімнати."""
+def test_ui_005_resident_menu_without_room_map(driver):
+    """FR-04, NFR-04: у мешканця немає «Номерного фонду» (D-05 не реалізується); прямий перехід веде в кабінет."""
     login(driver, "RESIDENT")
     items = menu(driver)
-    assert "Мій кабінет" in items and "Номерний фонд" in items
-    assert "Конфігурація" not in items and "Глобальний пошук" not in items
+    assert "Мій кабінет" in items
+    for hidden in ["Номерний фонд", "Конфігурація", "Глобальний пошук"]:
+        assert hidden not in items
     driver.get(f"{BASE_URL}/#/rooms")
-    wait(driver).until(lambda d: d.find_elements(By.CSS_SELECTOR, "#grid [data-room]"))
-    assert "(ваша)" in driver.find_element(By.ID, "grid").text
+    driver.refresh()
+    wait(driver).until(lambda d: "#/cabinet" in d.current_url)
 
 
 def test_ui_006_forbidden_route_redirects_home(driver):
