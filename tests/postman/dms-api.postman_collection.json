@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "DMS API LR6",
+    "name": "DMS API LR6 v2",
     "description": "Запуск: newman run tests/postman/dms-api.postman_collection.json -e tests/postman/local.postman_environment.json --working-dir .",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
@@ -122,15 +122,6 @@
           "name": "API-004 Запит з підробленим токеном -> 401",
           "event": [
             {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.request.headers.upsert({key: \"Authorization\", value: \"Bearer forged.invalid.token\"});"
-                ]
-              }
-            },
-            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -144,7 +135,12 @@
           ],
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{forgedToken}}"
+              }
+            ],
             "url": "{{baseUrl}}/dormitories"
           }
         }
@@ -3527,6 +3523,10 @@
     {
       "key": "paymentId",
       "value": ""
+    },
+    {
+      "key": "forgedToken",
+      "value": "invalid-token"
     }
   ]
 }
